@@ -1,4 +1,4 @@
 interface:
-  display_name: "Coverage Cat Homeowners Policy Support"
-  short_description: "Existing-policy support; purchase temporarily under construction"
-  default_prompt: "Use $coverage-cat-homeowners-purchase to find support for an existing Coverage Cat homeowners policy."
+  display_name: "Coverage Cat Homeowners"
+  short_description: "Run Coverage Cat's consumer-prefill or delegated homeowners flow"
+  default_prompt: "Use $coverage-cat-homeowners-purchase to shop for homeowners insurance. Ask for missing eligibility answers before consent. In ChatGPT or Claude stay on the dedicated connector and offer the web form if needed. On public consumer MCP, keep the same application through review, selection and approved bind follow-up."

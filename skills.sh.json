@@ -4,9 +4,10 @@
   "groupings": [
     {
       "title": "Coverage Cat Purchase Workflows",
-      "description": "Consumer-prefill or delegated umbrella purchase flows.",
+      "description": "Consumer-prefill and delegated homeowners and umbrella purchase flows.",
       "skills": [
-        "coverage-cat-umbrella-purchase"
+        "coverage-cat-umbrella-purchase",
+        "coverage-cat-homeowners-purchase"
       ]
     },
     {

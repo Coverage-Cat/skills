@@ -45,19 +45,52 @@ npx skills add Coverage-Cat/skills --skill umbrella-insurance-compare-and-purcha
 ## Available skills
 
 - `umbrella-insurance-compare-and-purchase`
-- `homeowners-insurance-compare-and-purchase` — existing-policy support while the new homeowners purchase flow is temporarily under construction
+- `homeowners-insurance-compare-and-purchase` — shop, compare and request coverage for eligible homes
 - `insurance-tools`
 
 ## Legacy compatibility skill names
 
 These machine identifiers remain available so existing installs and prompts keep
-resolving. `coverage-cat-homeowners-purchase` therefore remains present even
-though it cannot start a new homeowners purchase while the flow is temporarily
-under construction:
+resolving.
 
 - `coverage-cat-umbrella-purchase`
 - `coverage-cat-homeowners-purchase`
 - `coverage-cat-agent-tools`
+
+## Homeowners eligibility
+
+Homeowners shopping is open through the [web form](https://www.coveragecat.com/intake?ltp=owned_homes) and supported AI agents.
+Start a personal application with `homeowners_consumer_prefill` or
+`POST /api/consumer/homeowners/prefill` and `credit_consent_pending: true`.
+Use `consumer_intake_issues` and `consumer_intake_patch` on the same application.
+Delegated operators use `POST /api/agent/homeowners/quotes` with their own credentials.
+Classify **each** home on the first call with its actual property type and occupancy.
+A condo classification identifies an unsupported risk.
+
+Before submission, use the returned `missing_fields` and `schema` to collect these answers.
+Leave unknown screening answers out and ask the homeowner. Never default them to zero or false.
+
+- Send the applicant's three-year homeowners claim count as `intake.home_claims_last_three_years`.
+- For each `intake.home[]`, include the property address, `property_type`, `build_date`,
+  `home_ownership`, applicable `rental_status`, `has_knob_and_tube_wiring`,
+  `has_galvanized_plumbing`, `has_open_home_claim` and `is_under_construction` (unless
+  `home_ownership` is already `under_construction`). Townhouses also need `owns_townhouse_exterior`.
+- If work is underway, ask about `coverage_after_construction`. For coverage during
+  work, collect `under_construction_type` and `is_vacant`. For rentals without active work, also collect vacancy.
+  Coverage after construction requires analyst review.
+
+Coverage Cat cannot quote homes in FL, NY or WA, condos, manufactured or mobile homes,
+buildings with five or more units, townhouses without exterior ownership, or homes built
+before 1900. Other exclusions include knob-and-tube wiring, galvanized plumbing, an
+open home claim, more than two claims in three years, two or more nonpayment
+cancellations, vacancy, structural work during coverage, and an owner renting out
+part of a California single-family home.
+
+If the response says `ineligible`, explain the reasons and stop. Correct factual errors on
+the same application only. For an eligible home, show the review and obtain the required
+consent before submission. Carry the newest access token forward privately. Use
+`homeowners_consumer_select` and `homeowners_consumer_bind` only after the shopper
+approves each step. Carrier signing and payment follow by email.
 
 ## Product docs
 
@@ -82,9 +115,9 @@ under construction:
 - PACT/A2A clients use `https://www.coveragecat.com/.well-known/agent-card.json` and its authenticated message interface through checkout. Poppy clients use `https://www.coveragecat.com/.well-known/poppy.json` and its advertised MCP/session endpoints. Keep the established transport and use `consumer_purchases` to resume authorized applications after a renewed session. A fresh status poll needs a new A2A message ID.
 - Register `https://www.coveragecat.com/.well-known/mcp.json` in manifest-aware hosts when the runtime supports MCP.
 - For local Codex direct transport, use `https://www.coveragecat.com/api/consumer/mcp` instead of the manifest, then restart the session and check `/mcp`.
-- Stay on the consumer purchase subset: `umbrella_consumer_prefill`, `consumer_intake_issues`, `consumer_intake_patch`, plus `umbrella_consumer_select`, `umbrella_consumer_bind`, `umbrella_consumer_attach`, and `umbrella_consumer_payment` for umbrella post-quote follow-up.
+- Stay on the consumer purchase subset: `umbrella_consumer_prefill`, `homeowners_consumer_prefill`, `consumer_intake_issues`, `consumer_intake_patch`, plus `umbrella_consumer_select`, `umbrella_consumer_bind`, `umbrella_consumer_attach`, and `umbrella_consumer_payment` for umbrella post-quote follow-up.
 - The umbrella consumer subset can stay on the no-operator path through `payment_needed`, secure payment UI when available, and `payment_url`; do not switch to delegated tools just to reach checkout.
-- Existing homeowners policies retain status, policy-document, and support access. The new homeowners purchase flow is temporarily under construction; use the current discovery document and do not start a new or replacement application while it is unavailable.
+- Use `homeowners_consumer_prefill` for a new application. Ask for missing eligibility answers, including claim history, wiring, plumbing, occupancy and construction. Stop on `ineligible`. Keep the same consumer session for review, consent, quote polling, `homeowners_consumer_select`, `homeowners_consumer_bind`, policy documents and support. Carrier signing and payment links go to the shopper by email.
 - Use `https://www.coveragecat.com/api/consumer` and `https://www.coveragecat.com/api/consumer/openapi.yaml` for personal shopper flows. Use `/api/agent` and `/api/agent/openapi.yaml` only when delegated operator auth or read-only tool APIs are intentionally in scope.
 - Use `https://www.coveragecat.com/api/agent/mcp` only for delegated operator workflows that already have bearer auth or OAuth support.
 - If local Codex delegated OAuth fails because the host rejects the local callback URL, keep shopper flows on the consumer MCP and use the delegated operator MCP only from a bearer-token setup or an OAuth host whose callback policy is already compatible.
