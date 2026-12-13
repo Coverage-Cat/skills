@@ -21,7 +21,7 @@ Start a personal application with `homeowners_consumer_prefill` or
 Use `consumer_intake_issues` and `consumer_intake_patch` on the same application.
 Delegated operators use `POST /api/agent/homeowners/quotes` with their own credentials.
 Classify **each** home on the first call with its actual property type and occupancy.
-A condo classification identifies an unsupported risk.
+Do not start or update a quote for a condo, even if the unit is rented to others.
 
 Before submission, use the returned `missing_fields` and `schema` to collect these answers.
 Leave unknown screening answers out and ask the homeowner. Never default them to zero or false.
@@ -91,8 +91,8 @@ Keep the shopper on the machine-readable MCP or REST loop until Coverage Cat ret
 
 ## Guardrails
 
-- On a cold start, ask only for the user's full name, email, property address, and whether the property should be treated as standard homeowners, condo, or landlord coverage. Then search the user's own context, authorized property records before asking anything else.
-- On the first delegated `POST /api/agent/homeowners/quotes` create call, each `intake.home[]` row must already classify the line: `property_type: condo` for condo coverage, `home_ownership: owned_rental` or a rented `rental_status` for landlord coverage, or both a non-rental `home_ownership` and a non-condo `property_type` for standard homeowners. Coverage Cat rejects the initial create call if that classifier is missing.
+- On a cold start, ask only for the user's full name, email, property address, and whether the property should be treated as standard homeowners or landlord coverage. Then search the user's own context, authorized property records before asking anything else.
+- On the first delegated `POST /api/agent/homeowners/quotes` create call, each `intake.home[]` row must already classify the line: `home_ownership: owned_rental` or a rented `rental_status` for landlord coverage, or both a non-rental `home_ownership` and a non-condo `property_type` for standard homeowners. Coverage Cat rejects the initial create call if that classifier is missing.
 - Before you call Coverage Cat, recover core shopper and occupancy facts your runtime can defensibly find from user-controlled context, especially date of birth, marital status, and whether the home is owner-occupied or a new purchase.
 - Do not open with a date-of-birth or marital-status questionnaire when the consumer-prefill handoff can already carry an estimated review card.
 - Do not break the second turn into a standalone current-policy-expiration question. Keep current-policy expiration in the review turn as an estimated value two months from today when needed.

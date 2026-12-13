@@ -21,7 +21,7 @@ Start a personal application with `homeowners_consumer_prefill` or
 Use `consumer_intake_issues` and `consumer_intake_patch` on the same application.
 Delegated operators use `POST /api/agent/homeowners/quotes` with their own credentials.
 Classify **each** home on the first call with its actual property type and occupancy.
-A condo classification identifies an unsupported risk.
+Do not start or update a quote for a condo, even if the unit is rented to others.
 
 Before submission, use the returned `missing_fields` and `schema` to collect these answers.
 Leave unknown screening answers out and ask the homeowner. Never default them to zero or false.
@@ -83,7 +83,7 @@ curl -X POST https://www.coveragecat.com/api/consumer/homeowners/prefill \
   -d '{"credit_consent_pending":true,"intake":{"full_name":"Taylor Example","home":[{"home_ownership":"owned_primary","property_type":"single_family"}]}}'
 ```
 
-That first `home[0]` row must already distinguish the product type: use `property_type: condo` for condo coverage, `home_ownership: owned_rental` or a rented `rental_status` for landlord coverage, or a non-rental `home_ownership` plus a non-condo `property_type` for standard homeowners coverage.
+That first `home[0]` row must already distinguish the product type: use `home_ownership: owned_rental` or a rented `rental_status` for landlord coverage, or a non-rental `home_ownership` plus a non-condo `property_type` for standard homeowners coverage.
 
 Sandbox and errors: the consumer-prefill handoff does not use a separate sandbox flag, while the delegated operator path uses top-level `sandbox: true` only on the first create call for a rehearsal `uid`. The common workflow-facing `error` values are `invalid_request | not_found | conflict | rate_limited | idempotency_conflict | stale_token | sandbox_unsupported | internal_error`; keep `message` for display or logging context. Delegated homeowners returns the consent checkpoint as status `needs_more_info` with `credit_consent_disclosure`.
 
@@ -106,7 +106,7 @@ This skill supports two different jobs. Pick one path first, because the consume
 ### Path 1: Consumer prefill handoff
 
 1. Use this path when the shopper wants their own AI agent to gather the fullest homeowners application from user-controlled context before a single review step, or when you do not have an operator key.
-2. On a cold start, if the user's full name, email, property address, or whether this should be standard homeowners, condo, or landlord coverage are missing, ask only for those items first. Do not open with date-of-birth, marital-status, new-purchase, or mortgage questions unless the user volunteers them or your runtime truly cannot continue any other way.
+2. On a cold start, if the user's full name, email, property address, or whether this should be standard homeowners or landlord coverage are missing, ask only for those items first. Do not open with date-of-birth, marital-status, new-purchase, or mortgage questions unless the user volunteers them or your runtime truly cannot continue any other way.
 3. As soon as you have a structured address, search the user's own context first, then defensible property sources such as authorized property records, to assemble the fullest intake you can before review.
 4. Before you call Coverage Cat, recover the core non-estimable profile and occupancy facts your runtime can defensibly find from user-controlled context, especially date of birth, marital status, and whether this is owner-occupied or a new purchase. Coverage Cat can estimate many reviewable home fields, but it does not infer every top-level shopper fact from an address alone, and if current-policy expiration is still missing you should carry it into review as an estimated value two months from today instead of turning it into a standalone second-turn question.
 5. Call `POST /api/consumer/homeowners/prefill` with the fullest `intake` you can assemble, any matching `field_estimates`, and `credit_consent_pending: true`.
@@ -156,7 +156,7 @@ Use the `uid` plus `intake_access_token` returned by consumer prefill.
 ## Goal
 
 1. Search approved operator-side context first and assemble the fullest homeowners application you can before involving the human.
-2. On the consumer-prefill path, if you are starting cold, ask only for the user's full name, email, property address, and whether the property should be treated as standard homeowners, condo, or landlord coverage; then search the user's own vault, prior messages, connected files, authorized property records before you ask for anything else.
+2. On the consumer-prefill path, if you are starting cold, ask only for the user's full name, email, property address, and whether the property should be treated as standard homeowners or landlord coverage; then search the user's own vault, prior messages, connected files, authorized property records before you ask for anything else.
 3. Recover core non-estimable shopper and occupancy facts from user-controlled context before you call Coverage Cat, especially date of birth, marital status, and whether the property is owner-occupied or a new purchase.
 4. Send non-user-confirmed home values in `intake.home[]` with matching `field_estimates[]` rows so Coverage Cat can preserve provenance and mark them for later review.
 5. Missing `policy_expire` should not block the one-time review turn. If it is still unknown, keep the second turn as the full review and submission request and carry an estimated `policy_expire` value two months from today into that review.
@@ -171,10 +171,10 @@ Use the `uid` plus `intake_access_token` returned by consumer prefill.
 
 - Lead with a compact framing statement such as: "I can gather your homeowners application, confirm it with you once, and then keep checking for quotes."
 - Pick the path first. Use the consumer-prefill handoff when no operator bearer key is present, and use the delegated operator loop only when a real key is already available.
-- On a cold start, ask only for the user's full name, email, property address, and whether the property should be treated as standard homeowners, condo, or landlord coverage. If that coverage type is still unknown, ask the user to reply with exactly one of `standard homeowners`, `condo`, or `landlord`. Treat everything else as an enrichment problem first, not a first-turn questionnaire.
+- On a cold start, ask only for the user's full name, email, property address, and whether the property should be treated as standard homeowners or landlord coverage. If that coverage type is still unknown, ask the user to reply with either `standard homeowners` or `landlord`. Treat everything else as an enrichment problem first, not a first-turn questionnaire.
 - Reuse known facts and search the available context before asking the human anything: user-controlled vaults, prior messages, connected files, CRM records, loan files, prior Coverage Cat sessions, email threads, document drives, and OCR'd policy documents.
 - Once you have a structured address, search user-controlled context, authorized property records before you ask for date of birth, marital status, new_purchase, or mortgage details.
-- Recover date of birth, marital status, and owner-occupied/new-purchase facts from the user's own context before you rely on Coverage Cat's estimated review card. Coverage Cat estimates many home-editor fields, but the first payload still needs enough home_ownership/property_type data to preserve standard-homeowners vs condo vs landlord intent.
+- Recover date of birth, marital status, and owner-occupied/new-purchase facts from the user's own context before you rely on Coverage Cat's estimated review card. Coverage Cat estimates many home-editor fields, but the first payload still needs enough home_ownership/property_type data to preserve the distinction between standard homeowners and landlord coverage.
 - Do not re-ask fields already present in `known_summary` unless the user wants to change them.
 - Coverage Cat can enrich many reviewable home fields once it has a structured address. Prefer one completed estimated review card plus consumer-report authorization over a long collection loop.
 - On every pre-submit user-facing turn, say explicitly that the application is not submitted yet and Coverage Cat has not received a submitted application yet.
@@ -240,10 +240,9 @@ Start with the fullest `intake` payload you can assemble from approved operator-
 
 ### Operator create-call minimums
 
-Coverage Cat hard-requires one thing on the first delegated create call: each `intake.home[]` row must already identify whether the property is standard homeowners, condo, or landlord coverage.
+Coverage Cat hard-requires one thing on the first delegated create call: each `intake.home[]` row must already identify whether the property is standard homeowners or landlord coverage.
 
 - Standard homeowners: send both a non-rental `home_ownership` and a non-condo `property_type`.
-- Condo: `property_type: condo` identifies an ineligible property. Do not promise a quote.
 - Landlord: send `home_ownership: owned_rental` or a rented `rental_status`.
 - If that discriminator is missing on the first create call, Coverage Cat rejects the request as `invalid_request` instead of guessing.
 
@@ -503,7 +502,7 @@ Useful fields commonly needed for homeowners quoting include:
 - top-level `credit_consent` receipt after the returned disclosure is shown
 - optional top-level `contact_preferences` receipts after the corresponding returned service disclosures are shown
 - `home`
-- On the initial create/prefill payload, `home[].home_ownership`, `home[].rental_status`, and `home[].property_type` must already distinguish landlord vs condo vs standard homeowners coverage. Coverage Cat rejects the first create call if the home row does not classify the line.
+- On the initial create/prefill payload, `home[].home_ownership`, `home[].rental_status`, and `home[].property_type` must already distinguish landlord from standard homeowners coverage. Coverage Cat rejects the first create call if the home row does not classify the line.
 
 ### Home ownership values
 

@@ -65,7 +65,7 @@ Start a personal application with `homeowners_consumer_prefill` or
 Use `consumer_intake_issues` and `consumer_intake_patch` on the same application.
 Delegated operators use `POST /api/agent/homeowners/quotes` with their own credentials.
 Classify **each** home on the first call with its actual property type and occupancy.
-A condo classification identifies an unsupported risk.
+Do not start or update a quote for a condo, even if the unit is rented to others.
 
 Before submission, use the returned `missing_fields` and `schema` to collect these answers.
 Leave unknown screening answers out and ask the homeowner. Never default them to zero or false.

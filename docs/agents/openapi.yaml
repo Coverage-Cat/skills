@@ -230,14 +230,14 @@ components:
           type: array
         intake:
           additionalProperties: true
-          description: Fullest currently known consumer homeowners application patch assembled from the user's own context before any piecemeal follow-up. The first create call must already identify whether the property is standard homeowners, condo, or landlord coverage.
+          description: Fullest currently known consumer homeowners application patch assembled from the user's own context before any piecemeal follow-up. The first create call must already identify whether the property is standard homeowners or landlord coverage.
           properties:
             home_claims_last_three_years:
               type: integer
               minimum: 0
               description: Number of homeowners claims the applicant filed in the past three years. Required before submission. More than two is ineligible.
             home:
-              description: Initial product-selection row for the first create call. Send a single object or an array, and make sure the first home row already distinguishes standard homeowners, condo, or landlord coverage.
+              description: Initial product-selection row for the first create call. Send a single object or an array, and make sure the first home row already distinguishes standard homeowners or landlord coverage.
               oneOf:
                 - $ref: '#/components/schemas/ConsumerHomeownersInitialHome'
                 - items:
@@ -1547,7 +1547,7 @@ components:
         intake:
           additionalProperties: true
           description: |
-            Partial homeowners intake patch containing the fullest currently known applicant and property facts you can assemble from approved operator-side context. On the first create call, `intake.home` must already identify whether each property is standard homeowners, condo, or landlord coverage: send both a non-rental `home_ownership` and a non-condo `property_type` for standard homeowners, `property_type: condo` for condo coverage, or `home_ownership: owned_rental` / a rented `rental_status` for landlord coverage. Coverage Cat rejects the first create call instead of guessing if that product-selection row is missing. This endpoint accepts partial follow-up patches after create; for a given intake's live requiredness, treat the returned `schema` and `missing_fields[].enum` as authoritative. Common eventual base requirements include `home_sqft`, `new_purchase`, the property address, `home_ownership`, and `property_type`, with state- and property-specific follow-ups returned in `missing_fields`. For any non-user-confirmed home value you include under `intake.home[]`, also include a matching `intake.home[].field_estimates[]` row using the same object shape returned in responses. Those rows should mirror the current field value, carry an opaque provenance `source`, set `confirmed_by_user: false`, and include `estimated_at`; Coverage Cat will persist that value as an estimate and send the homeowner back through review before final bind in the consumer portal. After the homeowner reviews the assembled application, display the complete returned `credit_consent_disclosure.text` verbatim and send the resulting top-level `credit_consent` receipt with the shopper's answer, display and collection attestations, and that disclosure's version and hash. A raw authorization boolean is not consent evidence. Do NOT derive homeowners dwelling replacement cost from purchase price or appraised value — that field must come from a Replacement Cost Estimator or be left for Coverage Cat's carrier-side estimator to fill. Do NOT send lender-side fields (note_rate, term_months, escrow flags); Coverage Cat prices homeowners premium directly and those inputs have no effect on the intake. Optional mortgage metadata such as `intake.home[].loans[].lender_name`, `loan_number`, `mortgagee_clause`, and `loan_effective_date` may be sent when available; partial loan rows are accepted. For enum/list fields, treat the `schema` and `missing_fields[].enum` returned by this endpoint as the authoritative allowed vocabulary for the current intake state.
+            Partial homeowners intake patch containing the fullest currently known applicant and property facts you can assemble from approved operator-side context. On the first create call, `intake.home` must already identify whether each property is standard homeowners or landlord coverage. Condo units are unsupported, including rental condos. Send both a non-rental `home_ownership` and a non-condo `property_type` for standard homeowners or `home_ownership: owned_rental` / a rented `rental_status` for landlord coverage. Coverage Cat rejects the first create call instead of guessing if that product-selection row is missing. This endpoint accepts partial follow-up patches after create; for a given intake's live requiredness, treat the returned `schema` and `missing_fields[].enum` as authoritative. Common eventual base requirements include `home_sqft`, `new_purchase`, the property address, `home_ownership`, and `property_type`, with state- and property-specific follow-ups returned in `missing_fields`. For any non-user-confirmed home value you include under `intake.home[]`, also include a matching `intake.home[].field_estimates[]` row using the same object shape returned in responses. Those rows should mirror the current field value, carry an opaque provenance `source`, set `confirmed_by_user: false`, and include `estimated_at`; Coverage Cat will persist that value as an estimate and send the homeowner back through review before final bind in the consumer portal. After the homeowner reviews the assembled application, display the complete returned `credit_consent_disclosure.text` verbatim and send the resulting top-level `credit_consent` receipt with the shopper's answer, display and collection attestations, and that disclosure's version and hash. A raw authorization boolean is not consent evidence. Do NOT derive homeowners dwelling replacement cost from purchase price or appraised value — that field must come from a Replacement Cost Estimator or be left for Coverage Cat's carrier-side estimator to fill. Do NOT send lender-side fields (note_rate, term_months, escrow flags); Coverage Cat prices homeowners premium directly and those inputs have no effect on the intake. Optional mortgage metadata such as `intake.home[].loans[].lender_name`, `loan_number`, `mortgagee_clause`, and `loan_effective_date` may be sent when available; partial loan rows are accepted. For enum/list fields, treat the `schema` and `missing_fields[].enum` returned by this endpoint as the authoritative allowed vocabulary for the current intake state.
           properties:
             home_claims_last_three_years:
               type: integer
@@ -1555,7 +1555,7 @@ components:
               description: Number of homeowners claims the applicant filed in the past three years. Required before submission. More than two is ineligible.
             home:
               description: |
-                Initial product-selection row for the first create call. Send a single object or an array, and make sure each home row already distinguishes standard homeowners, condo, or landlord coverage. Later update or poll calls may omit `home` when unchanged.
+                Initial product-selection row for the first create call. Send a single object or an array, and make sure each home row already distinguishes standard homeowners or landlord coverage. Later update or poll calls may omit `home` when unchanged.
               oneOf:
                 - $ref: '#/components/schemas/ConsumerHomeownersInitialHome'
                 - items:
@@ -3366,6 +3366,18 @@ components:
     ConsumerHomeownersInitialHome:
       additionalProperties: true
       properties:
+        property_type:
+          description: Type of dwelling. Condo units are unavailable for both owner and landlord coverage.
+          enum:
+            - single_family
+            - duplex
+            - triplex
+            - quadplex
+            - five_or_more_units
+            - apartment
+            - townhouse
+            - manufacture_or_mobile
+          type: string
         owns_townhouse_exterior:
           type: boolean
           description: Required for townhouses. The owner must own the exterior.
@@ -3400,27 +3412,8 @@ components:
                 - owned_seasonal
                 - under_construction
               type: string
-            property_type:
-              enum:
-                - single_family
-                - duplex
-                - triplex
-                - quadplex
-                - five_or_more_units
-                - apartment
-                - townhouse
-                - manufacture_or_mobile
-              type: string
           required:
             - home_ownership
-            - property_type
-          type: object
-        - description: 'Condo classification. Condos are ineligible for new quotes.'
-          properties:
-            property_type:
-              const: condo
-              type: string
-          required:
             - property_type
           type: object
         - description: 'Landlord coverage. Send home_ownership: owned_rental.'
@@ -7261,7 +7254,7 @@ paths:
       x-openai-isConsequential: false
   /api/consumer/homeowners/prefill:
     post:
-      description: "Accepts the fullest consumer homeowners application you can assemble, prepares Coverage Cat's one-shot review and consumer-report authorization checkpoint, and returns the handoff `uid`, a rotating `intake_access_token` for direct API follow-up, a short-lived `/intake?resume=...` browser fallback URL, and a coarse public `polling_token`. On a cold start, ask only for the shopper's full name, email, property address, and whether the property should be treated as standard homeowners, condo, or landlord coverage first. The initial `intake.home[0]` data must preserve that distinction by sending `home_ownership: owned_rental` or a rented `rental_status` for landlord coverage, `property_type: condo` for condo coverage, or both a non-rental `home_ownership` and a non-condo `property_type` for standard homeowners coverage. Then recover core shopper and occupancy facts such as date of birth, marital status, and owner-occupied vs new-purchase from user-controlled context before calling this endpoint. Until a later follow-up response shows quote progress, the application is not submitted yet. Coverage Cat can then estimate many reviewable home fields for the review card. Stay on the same consumer follow-up loop through long-lag quote polling, `/api/intake/{uid}/select`, `/api/intake/{uid}/bind`, and later `/api/intake/{uid}/policy` plus `/api/intake/{uid}/service`; do not switch to delegated operator endpoints just to keep the shopper moving. Homeowners quotes or carrier bind follow-up may take up to 48 hours, so keep polling and keep the registered customer email channel on file. Coverage Cat does not collect first-party homeowners payment in chat; any carrier payment or signing link goes directly to the customer's email on file. On the review turn, tell the shopper explicitly that Coverage Cat has not submitted the application yet, ask for any remaining items or the consumer-report authorization Yes/No in plain English, and render gathered details plus remaining items as short labeled bullets or sections rather than a prose paragraph. If any shown value is estimated, mark each estimated bullet label or value with `*`, include the short note `* = estimated` once above and once below the list, and do not prefix every estimated line with `[Estimated]`. Successful direct follow-up responses rotate a fresh `intake_access_token`; always reuse the newest token you have."
+      description: "Accepts the fullest consumer homeowners application you can assemble, prepares Coverage Cat's one-shot review and consumer-report authorization checkpoint, and returns the handoff `uid`, a rotating `intake_access_token` for direct API follow-up, a short-lived `/intake?resume=...` browser fallback URL, and a coarse public `polling_token`. On a cold start, ask only for the shopper's full name, email, property address, and whether the property should be treated as standard homeowners or landlord coverage first. The initial `intake.home[0]` data must preserve that distinction by sending `home_ownership: owned_rental` or a rented `rental_status` for landlord coverage or both a non-rental `home_ownership` and a non-condo `property_type` for standard homeowners coverage. Then recover core shopper and occupancy facts such as date of birth, marital status, and owner-occupied vs new-purchase from user-controlled context before calling this endpoint. Until a later follow-up response shows quote progress, the application is not submitted yet. Coverage Cat can then estimate many reviewable home fields for the review card. Stay on the same consumer follow-up loop through long-lag quote polling, `/api/intake/{uid}/select`, `/api/intake/{uid}/bind`, and later `/api/intake/{uid}/policy` plus `/api/intake/{uid}/service`; do not switch to delegated operator endpoints just to keep the shopper moving. Homeowners quotes or carrier bind follow-up may take up to 48 hours, so keep polling and keep the registered customer email channel on file. Coverage Cat does not collect first-party homeowners payment in chat; any carrier payment or signing link goes directly to the customer's email on file. On the review turn, tell the shopper explicitly that Coverage Cat has not submitted the application yet, ask for any remaining items or the consumer-report authorization Yes/No in plain English, and render gathered details plus remaining items as short labeled bullets or sections rather than a prose paragraph. If any shown value is estimated, mark each estimated bullet label or value with `*`, include the short note `* = estimated` once above and once below the list, and do not prefix every estimated line with `[Estimated]`. Successful direct follow-up responses rotate a fresh `intake_access_token`; always reuse the newest token you have."
       operationId: create_consumer_homeowners_prefill
       parameters:
         - $ref: '#/components/parameters/CoverageCatApiVersion'
