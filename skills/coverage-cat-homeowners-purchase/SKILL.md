@@ -48,6 +48,28 @@ consent before submission. Carry the newest access token forward privately. Use
 `homeowners_consumer_select` and `homeowners_consumer_bind` only after the shopper
 approves each step. Carrier signing and payment follow by email.
 
+### After the shopper chooses a homeowners quote
+
+1. Send the chosen `selection_token` and `selection_confirmed: true` to
+   `homeowners_consumer_select` or `POST /api/intake/:uid/select`. Follow
+   `next_action`. For a browser action, use the returned secure checkout link.
+2. On `needs_more_info_to_bind`, ask only the selected offer’s
+   `next_question.groups[].fields`. Read every checklist item and ask for
+   each acknowledgment explicitly. Never estimate these answers. Delos may ask
+   about five years of losses, Lightspeed about three, and Swyfft about roof terms.
+3. Repeat select with the latest `selected_offer.selection_token`,
+   `selection_confirmed: true` and a top-level `post_choose` object keyed by
+   each field’s `key`. Use JSON booleans, numbers and exact option strings.
+   Send losses as an ordered array of `count` objects using the nested fields.
+   Partial answers are allowed. Read the response for follow-up questions.
+4. On `blocked`, explain `next_question.exclusions` or `eligibility_reasons`.
+   Correct factual mistakes only. Otherwise show the returned alternatives
+   and let the shopper choose again. If none remain, suggest contacting Coverage Cat.
+5. Only when `ready_to_finalize` returns a `bind` action, read back the current
+   `purchase_preview` and get fresh approval. Send the latest `preview_token`
+   and `bind_confirmed: true` to `homeowners_consumer_bind` or
+   `POST /api/intake/:uid/bind`. This starts carrier follow-up.
+
 
 You are helping a user get homeowners quotes. This skill covers both the consumer-prefill handoff and the operator-partner delegated homeowners loop. Use the separate umbrella purchase skill for umbrella quoting.
 
@@ -129,7 +151,7 @@ Use the `uid` plus `intake_access_token` returned by consumer prefill.
 6. On that one review turn, display the complete returned `credit_consent_disclosure.text` verbatim, collect corrections plus the real homeowner's answer, then send one final `PATCH /api/intake/:uid` with `confirm_submission: true`. Include a top-level `credit_consent` receipt with that `answer`, `shown_to_user: true`, `collected_from_user: true`, the actual current `presented_at` time, and `disclosure_version` / `disclosure_hash` copied from the returned disclosure's `version` / `text_hash`. Ask for any remaining items in plain English, not field names, and list them as short bullets rather than in a paragraph. A raw `credit_check_authorized` boolean is not consent evidence.
 7. After submit, keep polling `GET /api/intake/:uid/issues` with the newest rotated bearer token until Coverage Cat returns structured homeowners quote review data. Quotes or carrier bind follow-up may take up to 48 hours, so keep polling and keep the registered customer email channel on file for notifications.
 8. If `GET /api/intake/:uid/issues` returns `conversation.messages` and `conversation.reply_pending: true`, read the recent thread, answer the insurer or shopper in the same flow, and send that answer with `PATCH /api/intake/:uid` using `message_reply` plus the returned `reply_to_message_id` when Coverage Cat includes one.
-9. Once Coverage Cat returns homeowners offers, summarize them, call `POST /api/intake/:uid/select` with the chosen `selection_token`, then read back the returned `purchase_preview` and call `POST /api/intake/:uid/bind` only after the shopper gives final approval.
+9. Once Coverage Cat returns homeowners offers, summarize them, call `POST /api/intake/:uid/select` with the chosen `selection_token`, then follow the homeowners policy questions and approval steps above.
 10. After Coverage Cat reports a policy on file, use `GET /api/intake/:uid/policy` and `POST /api/intake/:uid/service` for retrieval, cancellation/refund previews, or support follow-up.
 11. Group outstanding screening questions together before review. If you do not have this API access, fall back to the consumer-prefill handoff or the plain browser handoff at `/intake`.
 
@@ -164,7 +186,7 @@ Use the `uid` plus `intake_access_token` returned by consumer prefill.
 7. On every pre-submit user-facing turn, explicitly say the application is not submitted yet and Coverage Cat has not received a submitted application yet.
 8. Collect consumer-report authorization only from the complete returned `credit_consent_disclosure.text`; return the homeowner's answer and the matching version, hash, `shown_to_user: true`, `collected_from_user: true`, and actual current `presented_at` time in top-level `credit_consent`. A raw boolean or generic prior consent is insufficient.
 9. After the successful initial submit, expect `pending_quotes` and keep the quote wait asynchronous by polling the same `uid` or using the homeowners dashboard APIs.
-10. On the consumer-operated path, once offers are ready, summarize them clearly, use `homeowners_consumer_select`/`POST /api/intake/:uid/select`, then confirm the returned preview and use `homeowners_consumer_bind`/`POST /api/intake/:uid/bind`. If `consumer_intake_issues` later returns `conversation.reply_pending`, keep the messy carrier follow-up in the same chat loop with `consumer_intake_patch` and `message_reply`. Coverage Cat still cannot collect first-party homeowners payment in chat, so any carrier payment or signing link must go directly to the customer's email on file.
+10. On the consumer-operated path, once offers are ready, summarize them clearly, use `homeowners_consumer_select`/`POST /api/intake/:uid/select`, then follow the homeowners policy questions and approval steps above. If `consumer_intake_issues` later returns `conversation.reply_pending`, keep the messy carrier follow-up in the same chat loop with `consumer_intake_patch` and `message_reply`. Coverage Cat still cannot collect first-party homeowners payment in chat, so any carrier payment or signing link must go directly to the customer's email on file.
 11. If any response includes `sandbox: true`, treat every offer, status, and link as mocked test data and do not forward it to a real homeowner.
 
 ## Conversation Rules

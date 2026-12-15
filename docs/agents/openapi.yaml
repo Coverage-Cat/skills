@@ -1584,7 +1584,7 @@ components:
         - operations
       type: object
     ConsumerSelectRequest:
-      oneOf:
+      anyOf:
         - $ref: '#/components/schemas/ConsumerUmbrellaSelectRequest'
         - $ref: '#/components/schemas/ConsumerHomeownersSelectRequest'
     HomeownersQuotesResponse:
@@ -1771,6 +1771,14 @@ components:
       additionalProperties: false
       description: REST consumer follow-up payload for the `/api/intake/{uid}` surface.
       properties:
+        checkout_url:
+          type: string
+          format: uri
+        eligibility_reasons:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
         insurance_privacy_notice:
           $ref: '#/components/schemas/InsurancePrivacyNotice'
         privacy_notice_required:
@@ -2742,6 +2750,19 @@ components:
     ConsumerHomeownersSelectRequest:
       additionalProperties: false
       properties:
+        post_choose:
+          type: object
+          minProperties: 1
+          description: Shopper answers keyed by next_question.groups[].fields[].key. Send booleans, numbers, exact choices, text or ordered loss arrays. Never guess.
+          additionalProperties:
+            oneOf:
+              - type: boolean
+              - type: number
+              - type: string
+              - type: array
+                maxItems: 100
+                items:
+                  type: object
         selection_confirmed:
           const: true
           description: Must be true. Confirms the shopper chose this exact homeowners offer.
@@ -8420,7 +8441,7 @@ paths:
       x-openai-isConsequential: true
   /api/intake/{uid}/bind:
     post:
-      description: "Use this only after the current direct-follow-up payload says bind can continue. Authenticate with `Authorization: Bearer <intake_access_token>` from the latest consumer-prefill follow-up response. For umbrella, use this after `needs_more_info_to_bind` or `ready_to_finalize`, then send only the current bind-stage `next_question` fields inside `intake`. For homeowners, use this only after select returns `ready_to_finalize`, then send `preview_token` plus `bind_confirmed: true` to start carrier bind follow-up. Homeowners quotes or carrier bind follow-up may take up to 48 hours, and any carrier payment or signing link will be sent directly to the customer's email on file rather than a first-party payment endpoint."
+      description: "Use this only after the current direct-follow-up payload says bind can continue. Authenticate with `Authorization: Bearer <intake_access_token>` from the latest consumer-prefill follow-up response. For umbrella, use this after `needs_more_info_to_bind` or `ready_to_finalize`, then send only the current bind-stage `next_question` fields inside `intake`. For homeowners, use this only after select returns `ready_to_finalize` with next_action.type bind and the shopper approves the exact preview, then send `preview_token` plus `bind_confirmed: true` to start carrier bind follow-up. Homeowners quotes or carrier bind follow-up may take up to 48 hours, and any carrier payment or signing link will be sent directly to the customer's email on file rather than a first-party payment endpoint."
       operationId: continue_consumer_bind
       parameters:
         - $ref: '#/components/parameters/IntakeUid'
@@ -9115,7 +9136,7 @@ paths:
       x-openai-isConsequential: false
   /api/intake/{uid}/select:
     post:
-      description: "Use this only after `GET /api/intake/{uid}/issues` returns structured offers with `selection_token`. Authenticate with `Authorization: Bearer <intake_access_token>` from the latest consumer-prefill follow-up response. For homeowners, this stages the selected offer for one final bind approval and returns `purchase_preview`, `preview_token`, carrier-direct payment guidance, and the registered notification channel; it does not collect payment and does not start carrier bind follow-up yet. For umbrella, Coverage Cat collects consumer-report authorization here, after the user chooses an offer. A selected Monoline offer also requires a separate versioned MVR authorization: show the complete returned carrier-specific text and source URL, collect the shopper's separate answer, and send `credit_consent` plus `monoline_mvr_consent` in the same retry. If an umbrella offer exposes `um_uim_selection`, send the shopper's include-or-decline choice here as `um_uim_election` on the first select call. If the umbrella quote payload exposed `selection_guidance.same_reply_requirements` for the chosen offer, send those answers under `intake` on this first select call so the shopper can finish selection in one reply. If Coverage Cat returns a consent-required state with a bind-stage `next_question`, ask for all returned authorizations and bind details in one shopper-facing turn, then retry this same endpoint with the receipts and bind-stage answers under `intake`. Successful responses return detailed post-choose states rather than collapsing back into a coarse quoted bucket. For Monoline and Markel umbrella offers, once declarations uploads are on file, `documents_pending_review` usually transitions to `payment_needed` with a secure `payment_url` within about 5-10 minutes while declarations verification continues in parallel."
+      description: "Use this only after `GET /api/intake/{uid}/issues` returns structured offers with `selection_token`. Authenticate with `Authorization: Bearer <intake_access_token>` from the latest consumer-prefill follow-up response. For homeowners, when the response is needs_more_info_to_bind, ask next_question.groups and repeat select with selected_offer.selection_token, selection_confirmed true and post_choose. On blocked, explain exclusions and offer another quote or correct a factual error. Follow browser actions on the website. When questions are complete, this stages the selected offer for one final bind approval and returns `purchase_preview`, `preview_token`, carrier-direct payment guidance, and the registered notification channel; it does not collect payment and does not start carrier bind follow-up yet. For umbrella, Coverage Cat collects consumer-report authorization here, after the user chooses an offer. A selected Monoline offer also requires a separate versioned MVR authorization: show the complete returned carrier-specific text and source URL, collect the shopper's separate answer, and send `credit_consent` plus `monoline_mvr_consent` in the same retry. If an umbrella offer exposes `um_uim_selection`, send the shopper's include-or-decline choice here as `um_uim_election` on the first select call. If the umbrella quote payload exposed `selection_guidance.same_reply_requirements` for the chosen offer, send those answers under `intake` on this first select call so the shopper can finish selection in one reply. If Coverage Cat returns a consent-required state with a bind-stage `next_question`, ask for all returned authorizations and bind details in one shopper-facing turn, then retry this same endpoint with the receipts and bind-stage answers under `intake`. Successful responses return detailed post-choose states rather than collapsing back into a coarse quoted bucket. For Monoline and Markel umbrella offers, once declarations uploads are on file, `documents_pending_review` usually transitions to `payment_needed` with a secure `payment_url` within about 5-10 minutes while declarations verification continues in parallel."
       operationId: select_consumer_offer
       parameters:
         - $ref: '#/components/parameters/IntakeUid'

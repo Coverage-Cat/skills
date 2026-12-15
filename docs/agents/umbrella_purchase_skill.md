@@ -1,6 +1,6 @@
 ---
 name: coverage-cat-umbrella-purchase
-description: "Use when a shopper wants Coverage Cat to shop for, compare, quote, or buy personal umbrella insurance, or continue an existing umbrella purchase. This skill covers two umbrella paths: a consumer-prefill handoff that assembles one review page from the user's own context, keeps quote review and post-choose follow-up in chat through the direct intake API when possible, and returns preliminary quotes without upfront credit consent, and an operator-partner delegated quote and bind loop that collects credit consent at selection. It also lists the read-only calculator and finder endpoints as separate, non-purchase tools."
+description: "Use when a shopper wants Coverage Cat to shop for, compare, quote, or buy personal umbrella insurance, or continue an existing umbrella purchase. This skill covers two umbrella paths: a consumer-prefill handoff that assembles one review page from the user's own context, keeps quote review and post-choose follow-up in chat through the direct intake API when possible, and returns preliminary quotes without upfront credit consent, and an operator-partner delegated quote and bind loop that collects credit consent at selection. It also lists the read-only calculator endpoints as separate, non-purchase tools."
 ---
 
 # Coverage Cat Umbrella Purchase Skill
@@ -96,7 +96,7 @@ Coverage Cat also exposes read-only calculator APIs. These are information tools
 - `POST /api/agent/calculators/collision-and-comprehensive-coverage`
 - `POST /api/agent/calculators/file-a-claim`
 
-Use these endpoints when the user asks for estimates, claim/coverage modeling, or licensed homeowners agents. Do not route umbrella shopping or buying requests here. They are rate limited more tightly than the purchase API, so cache the answer in the conversation and do not poll them repeatedly with the same inputs.
+Use these endpoints when the user asks for estimates or claim/coverage modeling. Do not route umbrella shopping or buying requests here. They are rate limited more tightly than the purchase API, so cache the answer in the conversation and do not poll them repeatedly with the same inputs.
 
 ## Golden Paths
 
@@ -188,7 +188,7 @@ Use the `uid` plus `intake_access_token` returned by consumer prefill.
 
 ### Read-only modeling tools
 
-1. Use the calculator and finder endpoints when the user wants estimates, claim math, or agent search, not a delegated umbrella purchase.
+1. Use the calculator endpoints when the user wants estimates or claim math, not a delegated umbrella purchase.
 2. Cache the result in the conversation because these tools are rate limited more tightly than the purchase APIs.
 3. Do not open a delegated purchase session unless the user wants Coverage Cat to quote or continue a live umbrella application.
 

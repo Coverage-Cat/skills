@@ -48,6 +48,28 @@ consent before submission. Carry the newest access token forward privately. Use
 `homeowners_consumer_select` and `homeowners_consumer_bind` only after the shopper
 approves each step. Carrier signing and payment follow by email.
 
+### After the shopper chooses a homeowners quote
+
+1. Send the chosen `selection_token` and `selection_confirmed: true` to
+   `homeowners_consumer_select` or `POST /api/intake/:uid/select`. Follow
+   `next_action`. For a browser action, use the returned secure checkout link.
+2. On `needs_more_info_to_bind`, ask only the selected offer’s
+   `next_question.groups[].fields`. Read every checklist item and ask for
+   each acknowledgment explicitly. Never estimate these answers. Delos may ask
+   about five years of losses, Lightspeed about three, and Swyfft about roof terms.
+3. Repeat select with the latest `selected_offer.selection_token`,
+   `selection_confirmed: true` and a top-level `post_choose` object keyed by
+   each field’s `key`. Use JSON booleans, numbers and exact option strings.
+   Send losses as an ordered array of `count` objects using the nested fields.
+   Partial answers are allowed. Read the response for follow-up questions.
+4. On `blocked`, explain `next_question.exclusions` or `eligibility_reasons`.
+   Correct factual mistakes only. Otherwise show the returned alternatives
+   and let the shopper choose again. If none remain, suggest contacting Coverage Cat.
+5. Only when `ready_to_finalize` returns a `bind` action, read back the current
+   `purchase_preview` and get fresh approval. Send the latest `preview_token`
+   and `bind_confirmed: true` to `homeowners_consumer_bind` or
+   `POST /api/intake/:uid/bind`. This starts carrier follow-up.
+
 
 This alias mirrors Coverage Cat's canonical `coverage-cat-homeowners-purchase` skill.
 
@@ -103,7 +125,7 @@ Keep the shopper on the machine-readable MCP or REST loop until Coverage Cat ret
 - Keep the review output split into clearly labeled applicant details, property details, estimated structure details, estimated systems details, and other sections so the review does not blur together.
 - Use `POST /api/consumer/homeowners/prefill` plus one review card and consumer-report authorization when you do not have an operator bearer key.
 - When the default consumer MCP is available, use the consumer-operated subset named above instead of switching to delegated homeowners tools without operator auth.
-- Once homeowners offers are ready on the consumer-operated path, use `homeowners_consumer_select` or `POST /api/intake/:uid/select`, then confirm the returned preview and use `homeowners_consumer_bind` or `POST /api/intake/:uid/bind`. If `consumer_intake_issues` later returns `conversation.reply_pending`, keep that messy carrier or shopper follow-up in the same chat loop with `consumer_intake_patch` and `message_reply`.
+- Once homeowners offers are ready on the consumer-operated path, use `homeowners_consumer_select` or `POST /api/intake/:uid/select`, then follow the homeowners policy questions and approval steps above. If `consumer_intake_issues` later returns `conversation.reply_pending`, keep that messy carrier or shopper follow-up in the same chat loop with `consumer_intake_patch` and `message_reply`.
 - Homeowners quotes or carrier bind follow-up may take up to 48 hours. Keep polling and keep the registered customer email channel on file because any insurer payment or signing link must be sent directly to the customer's email on file.
 - Reuse the same `uid` for the delegated session.
 - Use `sandbox: true` only on the first delegated create call when rehearsing.
