@@ -8,12 +8,26 @@ Use the dedicated endpoint for the shopper's hosted assistant:
 - Claude: `https://www.coveragecat.com/api/claude/mcp`
 
 Discovery and public research do not require sign-in. Application tools use the
-connector's account OAuth. Use its advertised coarse estimate fields, show the
+connector's account OAuth. To resume, list applications with
+`consumer_intake_issues` and match the insurance line and application ID.
+
+For homeowners, use `homeowners_availability` to check the property state.
+Start with `homeowners_consumer_prefill` using only the state and optional
+property type. Stop if either is unsupported. Share `secure_action_url` for the
+customer to complete private details, consent and submission on Coverage Cat.
+Check the same ID for quotes.
+Use `homeowners_consumer_select` only for the customer's explicit choice.
+Policy questions, corrections, payment and signing stay outside chat. For
+`blocked`, correct factual errors only or return to Choose. For `carrier_blocked`,
+check email and contact Coverage Cat before changes. Use
+`homeowners_consumer_policy` to check the recorded policy.
+
+For umbrella, use the advertised coarse estimate fields, show the
 saved review, and collect the required approvals before comparing or selecting
 estimates. Initial modeled estimates are not final carrier quotes.
 
-After selection, use the returned authenticated website link for identity
-details, underwriting questions, declarations, and checkout. Explain:
+After choosing an umbrella estimate, use the authenticated website link for identity
+details, underwriting questions, declarations, and checkout.
 “To comply with this platform's personal-data handling rules, Coverage Cat
 collects identity details and declarations on its secure website after you choose
 an estimate.” Do not collect those details, document contents, or card data in
@@ -21,7 +35,7 @@ hosted chat, and do not switch APIs to bypass this boundary.
 
 Return to the same assistant connection and check the same application after the
 website step. `website_steps_complete` means the required website inputs are
-saved; it does not mean payment or coverage is complete. Do not request another
+saved. Check payment and coverage separately. Do not request another
 upload merely because a secure link remains available. Restore an expired
 connection and list accessible applications rather than creating a replacement.
 

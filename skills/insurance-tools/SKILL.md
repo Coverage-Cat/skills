@@ -20,6 +20,8 @@ switch APIs to bypass the connector's personal-data boundary.
 
 If the user wants Coverage Cat to shop, quote, or buy umbrella insurance, switch
 to `umbrella-insurance-compare-and-purchase` while keeping the same connector.
+For homeowners, check the property state with `homeowners_availability`
+and follow the hosted steps in `homeowners-insurance-compare-and-purchase`.
 The API and tool-page discovery instructions below apply to other clients;
 they do not expand the tools available on hosted connectors.
 
