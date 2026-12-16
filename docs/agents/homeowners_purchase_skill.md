@@ -10,8 +10,28 @@ description: "Use whether you're a consumer's own AI agent or a partner operator
 Use the public consumer MCP or REST flow below for a personal shopper.
 In ChatGPT or Claude, use only the tools advertised by that dedicated connector.
 If it does not advertise homeowners shopping, offer the [homeowners web form](https://www.coveragecat.com/intake?ltp=owned_homes).
-Keep identity details and documents on the secure website and never switch
-connections to bypass hosted checkout.
+For a hosted connector that offers homeowners shopping, follow these steps.
+
+1. Check the property state with `homeowners_availability`. Stop if unavailable.
+2. Resume an existing homeowners application with `consumer_intake_issues`.
+   For a new request call `homeowners_consumer_prefill` with only `state` and,
+   if supplied, `property_type`. Stop if the supplied type is outside the
+   advertised choices. Never omit a known unsupported type to proceed.
+   Share the returned `secure_action_url`.
+   Explain that platform personal-data rules require the secure site for
+   identity, address, declarations, consent and submission.
+3. Ask the shopper to return and check the same `uid`. Compare available
+   offers by price, coverage, deductible and estimate status. After the shopper
+   explicitly chooses one, use `homeowners_consumer_select` with that `uid`,
+   the current `selection_token` and `selection_confirmed: true`.
+4. Return to the secure site for the selected carrier’s questions. For `blocked`,
+   correct factual errors only or return to Choose to select another quote.
+   For `carrier_blocked`, check email and contact Coverage Cat before changes.
+   Leave payment and signing to the shopper. Use `homeowners_consumer_policy`
+   to check policy status. Label sandbox results as simulated.
+
+Stop here on hosted connectors. Never switch APIs to bypass their restrictions.
+The rest of this guide applies to public consumer and delegated clients.
 
 ## Homeowners eligibility
 
