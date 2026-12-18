@@ -1,4 +1,4 @@
 interface:
   display_name: "Coverage Cat Homeowners"
   short_description: "Run Coverage Cat's consumer-prefill or delegated homeowners flow"
-  default_prompt: "Use $coverage-cat-homeowners-purchase to shop for homeowners insurance. In ChatGPT or Claude, use the dedicated connector and share secure_action_url for private details, consent and submission. On public consumer MCP, wait for ready_for_review, show the exact disclosure and send a top-level credit_consent receipt only after the shopper answers. Resume the same application."
+  default_prompt: "Use $coverage-cat-homeowners-purchase to compare my home renewal with new quotes and flag coverage changes. Reuse saved preferences and ask before submitting or requesting a policy."

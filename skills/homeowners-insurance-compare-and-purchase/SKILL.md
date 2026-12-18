@@ -1,38 +1,85 @@
 ---
 name: homeowners-insurance-compare-and-purchase
-description: "Discoverability alias for Coverage Cat's homeowners purchase skill. Use whether you're a consumer's own AI agent or a partner operator: start with the consumer-prefill handoff when no operator bearer key is available, or use the delegated homeowners flow when one is."
+description: "Compare a homeowners renewal, find lower premiums without sacrificing coverage, review quotes, request a policy or check if home insurance went through. Use the shopper’s own Coverage Cat connection or the authenticated operator path as appropriate."
 ---
 
 # Homeowners Insurance Compare And Purchase
 
-## Choose the connection
+## Comparing a home renewal
 
-Use the public consumer MCP or REST flow below for a personal shopper.
-In ChatGPT or Claude, use only the tools advertised by that dedicated connector.
-If it does not advertise homeowners shopping, offer the [homeowners web form](https://www.coveragecat.com/intake?ltp=owned_homes).
-For a hosted connector that offers homeowners shopping, follow these steps.
+Treat “Can you beat my renewal?”, “Am I overpaying for home insurance?”,
+“Find me something cheaper without sacrificing coverage” and a rate increase
+in a home insurance conversation as reasons to compare coverage. Use
+authorized records first. If needed, ask the homeowner for a renewal notice
+or current policy and explain that you’ll ask only for missing details.
 
-1. Check the property state with `homeowners_availability`. Stop if unavailable.
-2. Resume an existing homeowners application with `consumer_intake_issues`.
-   For a new request call `homeowners_consumer_prefill` with only `state` and,
-   if supplied, `property_type`. Stop if the supplied type is outside the
-   advertised choices. Never omit a known unsupported type to proceed.
-   Share the returned `secure_action_url`.
-   Explain that platform personal-data rules require the secure site for
-   identity, address, declarations, consent and submission. Do not collect
-   homeowners consent in chat or use `consumer_intake_patch` for this line.
-3. Ask the shopper to return and check the same `uid`. Compare available
-   offers by price, coverage, deductible and estimate status. After the shopper
-   explicitly chooses one, use `homeowners_consumer_select` with that `uid`,
-   the current `selection_token` and `selection_confirmed: true`.
-4. Return to the secure site for the selected carrier’s questions. For `blocked`,
-   correct factual errors only or return to Choose to select another quote.
-   For `carrier_blocked`, check email and contact Coverage Cat before changes.
-   Leave payment and signing to the shopper. Use `homeowners_consumer_policy`
-   to check policy status. Label sandbox results as simulated.
+Compare offers against the saved `current_policy` and `shopping_preferences`,
+including after resumption. For “What if I accept a $2,500 deductible?” use
+`consumer_intake_patch` with `uid`, `shopping_preferences: {max_deductible: 2500}`
+and `preview_only: true`. Save only explicit changes. Explain annual savings,
+deductible differences, limit shortfalls, roof exclusions or actual cash value,
+non-admitted status and unverified terms. Avoid claiming equivalent coverage
+when terms are missing. Keep flood, earthquake and differences-in-conditions
+policies separate from replacement quotes.
 
-Stop here on hosted connectors. Never switch APIs to bypass their restrictions.
-The rest of this guide applies to public consumer and delegated clients.
+Follow `next_action`. Give `shopper_summary` once per change. For `poll`,
+schedule checks of the same application at `poll_after_seconds` if supported.
+Notify once when quotes arrive with the best match and annual savings. Stop
+when a decision is needed or shopping ends. Otherwise explain any returned
+quote-ready email fallback and resume prompt. Never promise an unscheduled
+update. For “Did my home insurance go through?” check the authorized record.
+Distinguish purchase requested, payment, outstanding signature, carrier
+confirmation, issuance and document availability. A null milestone is unknown.
+
+
+## ChatGPT and Claude
+
+Use only the advertised tools of the dedicated connector. If homeowners
+shopping is unavailable, offer the [homeowners web form](https://www.coveragecat.com/intake?ltp=owned_homes).
+For homeowners, resume with `consumer_intake_issues` and `line: "homeowners"`.
+Omit `uid` to find an authorized home. Ask which home only if ambiguous.
+For new shoppers, check `homeowners_availability`. Stop on an unsupported
+state or property type. Send the state, optional property type and, for a
+renewal, `secure_upload_requested: true` to `homeowners_consumer_prefill`.
+Share `secure_action_url` or the existing application’s `renewal_upload_url`.
+Use the authenticated website for uploads, identity, addresses, consent,
+submission, carrier questions, payment and signing. Keep files and private
+answers out of hosted chat. The synthetic reviewer starts with sample quotes
+and can compare sample amounts without a document.
+
+Use `consumer_intake_patch` on a home only for comparison terms and
+preferences. Use `homeowners_consumer_select` only for the customer's
+explicit choice. On `blocked` correct factual errors only or return to Choose.
+On `carrier_blocked` check email and contact Coverage Cat before changes.
+Check recorded coverage with `homeowners_consumer_policy`.
+
+For the hosted app, stop here. Never switch APIs to bypass its restrictions.
+
+## Public consumer MCP and REST
+
+For a new home, use `homeowners_consumer_prefill` with `credit_consent_pending: true`.
+With permission, send `policy_document: {content: "<base64>"}` for one PDF,
+JPEG or PNG up to 5 MiB. Coverage Cat stores it in the homeowner’s profile
+and uses OpenAI to extract policy and property details. Send the file once.
+For an existing application use `consumer_intake_patch`. Wait through
+`processing_document` and review the recovered facts. If extraction fails,
+reuse the same draft and ask only for missing information. Without a file,
+send known `intake` details. Never infer screening answers or authorization.
+
+Compare or upload for one home per application. Send JSON-RPC by
+`POST`. A `GET` on the MCP endpoint returns `405 Method Not Allowed`.
+Keep the latest `intake_access_token` private. On MCP use `consumer_intake_issues` with
+`line: "homeowners"` and omit `uid` to resume an authorized home. REST
+clients keep `uid` and call `GET /api/intake/:uid/issues` with the latest
+bearer. Read `resource` and rotate the private grant after each response.
+If session access was lost, reuse the latest private grant or reconnect.
+Do not ask the homeowner for a token or create a duplicate application.
+Use the current review and disclosure. Ask explicitly for authorization and
+for submission. Group inferred values once under **Assumptions and estimates**.
+After selection, get separate approval for the exact purchase preview.
+Explain checkout at handoff. Use secure website payment only when returned.
+Otherwise follow the insurer instructions at the customer's email on file.
+Never collect payment details in chat.
 
 ## Homeowners eligibility
 
@@ -41,7 +88,7 @@ Start a personal application with `homeowners_consumer_prefill` or
 `POST /api/consumer/homeowners/prefill` and `credit_consent_pending: true`.
 Use `consumer_intake_issues` and `consumer_intake_patch` on the same application.
 Delegated operators use `POST /api/agent/homeowners/quotes` with their own credentials.
-Classify **each** home on the first call with its actual property type and occupancy.
+Confirm the actual property type and occupancy of **each** home before submitting.
 Do not start or update a quote for a condo, even if the unit is rented to others.
 
 Before submission, use the returned `missing_fields` and `schema` to collect these answers.
@@ -82,7 +129,7 @@ For consumer REST, send the same top-level receipts and confirmation to
 `PATCH /api/intake/:uid` with any factual edits directly at the top level.
 Carry the newest access token forward privately. Use
 `homeowners_consumer_select` and `homeowners_consumer_bind` only after the shopper
-approves each step. Carrier signing and payment follow by email.
+approves each step. Follow the returned checkout handoff.
 
 ### After the shopper chooses a homeowners quote
 
@@ -132,7 +179,7 @@ Keep the shopper on the machine-readable MCP or REST loop until Coverage Cat ret
 ## Choose The Path
 
 1. Use the consumer-prefill path when there is no operator key or the shopper wants their own AI agent to assemble the application from user-controlled context before the handoff.
-2. On the default consumer MCP, stay on that same consumer-operated subset through review, long-lag quote polling, `homeowners_consumer_select`, `homeowners_consumer_bind`, and later policy/support follow-up. When `consumer_intake_issues` returns `conversation.reply_pending`, answer that insurer or shopper follow-up in the same loop with `consumer_intake_patch` and `message_reply`. Coverage Cat does not collect first-party homeowners payment in chat, and any carrier payment or signing link goes directly to the customer's email on file. Quotes or carrier bind follow-up may take up to 48 hours, so keep polling and keep that registered customer email channel on file. `GET https://www.coveragecat.com/api/consumer/mcp` returning `405 Method Not Allowed` is expected because the direct transport uses `POST` JSON-RPC, and `/.well-known/mcp.json` is discovery metadata rather than the transport endpoint.
+2. Stay on the consumer subset through review, polling, selection and service. When `conversation.reply_pending` is true, answer `conversation.messages` with `message_reply` and the returned `reply_to_message_id`.
 3. Use the delegated operator MCP or delegated homeowners API only when you already have a real operator bearer key or an OAuth-capable host that can complete delegated auth.
 4. Do not ask a personal shopper for a Coverage Cat operator API key or delegated OAuth just to run the consumer-prefill path.
 5. Use the delegated operator path only when you have a real Coverage Cat operator bearer key and approved back-office context to prefill the application.
@@ -149,20 +196,16 @@ Keep the shopper on the machine-readable MCP or REST loop until Coverage Cat ret
 
 ## Guardrails
 
-- On a cold start, ask only for the user's full name, email, property address, and whether the property should be treated as standard homeowners or landlord coverage. Then search the user's own context, authorized property records before asking anything else.
 - On the first delegated `POST /api/agent/homeowners/quotes` create call, each `intake.home[]` row must already classify the line: `home_ownership: owned_rental` or a rented `rental_status` for landlord coverage, or both a non-rental `home_ownership` and a non-condo `property_type` for standard homeowners. Coverage Cat rejects the initial create call if that classifier is missing.
 - Before you call Coverage Cat, recover core shopper and occupancy facts your runtime can defensibly find from user-controlled context, especially date of birth, marital status, and whether the home is owner-occupied or a new purchase.
 - Do not open with a date-of-birth or marital-status questionnaire when the consumer-prefill handoff can already carry an estimated review card.
 - Do not break the second turn into a standalone current-policy-expiration question. Keep current-policy expiration in the review turn as an estimated value two months from today when needed.
-- On every pre-submit user-facing turn, say explicitly that the application is not submitted yet and Coverage Cat has not received a submitted application yet.
 - When you list gathered details, estimated answers, or remaining items for the homeowner, use short labeled bullets or sections rather than a prose paragraph.
-- When any shown value is estimated, mark that bullet or value with `*`, include the short note `* = estimated` once above and once below the list, and do not prefix every estimated line with `[Estimated]`.
-- For dropdown-like homeowners fields such as home ownership / occupancy and property type, numbered options are fine and the number alone as shorthand is acceptable.
 - Keep the review output split into clearly labeled applicant details, property details, estimated structure details, estimated systems details, and other sections so the review does not blur together.
 - Use `POST /api/consumer/homeowners/prefill` plus one review card and consumer-report authorization when you do not have an operator bearer key.
 - When the default consumer MCP is available, use the consumer-operated subset named above instead of switching to delegated homeowners tools without operator auth.
 - Once homeowners offers are ready on the consumer-operated path, use `homeowners_consumer_select` or `POST /api/intake/:uid/select`, then follow the homeowners policy questions and approval steps above. If `consumer_intake_issues` later returns `conversation.reply_pending`, keep that messy carrier or shopper follow-up in the same chat loop with `consumer_intake_patch` and `message_reply`.
-- Homeowners quotes or carrier bind follow-up may take up to 48 hours. Keep polling and keep the registered customer email channel on file because any insurer payment or signing link must be sent directly to the customer's email on file.
+- Quotes can take up to 48 hours after submission.
 - Reuse the same `uid` for the delegated session.
 - Use `sandbox: true` only on the first delegated create call when rehearsing.
 - At `ready_for_review` for public clients or when only consent remains for delegated quotes, display its complete `text` verbatim and return top-level `credit_consent` with the homeowner's `answer`, `shown_to_user: true`, `collected_from_user: true`, actual current RFC 3339 `presented_at` time, and `disclosure_version` / `disclosure_hash` copied from its `version` / `text_hash`. Capture `presented_at` when you render the disclosure. Coverage Cat accepts it only within the prior 24 hours and no more than five minutes in the future. A raw authorization boolean is not consent evidence.
