@@ -15,7 +15,8 @@ For homeowners, use `homeowners_availability` to check the property state.
 Start with `homeowners_consumer_prefill` using only the state and optional
 property type. Stop if either is unsupported. Share `secure_action_url` for the
 customer to complete private details, consent and submission on Coverage Cat.
-Check the same ID for quotes.
+Keep homeowners consent on the secure site. The hosted `consumer_intake_patch`
+tool is for umbrella only. Check the same ID for quotes.
 Use `homeowners_consumer_select` only for the customer's explicit choice.
 Policy questions, corrections, payment and signing stay outside chat. For
 `blocked`, correct factual errors only or return to Choose. For `carrier_blocked`,
@@ -91,6 +92,7 @@ Guardrails:
 - The umbrella consumer subset can stay on the no-operator path through quote review, declarations upload, `payment_needed`, secure payment UI when available, `payment_url` fallback, bound-policy retrieval, and shopper-approved policy-support previews or requests. Do not switch to delegated umbrella tools just to reach checkout or aftercare.
 - Use those shopper surfaces only for insurance purchase and policy support. Coverage Cat records connector origin and permitted purpose on these handoffs, and connector data must stay out of unrelated advertising or model-training loops.
 - Use `homeowners_consumer_prefill` for a new application. Ask for missing eligibility answers, including claim history, wiring, plumbing, occupancy and construction. Stop on `ineligible`. Keep the same consumer session for review, consent, quote polling, `homeowners_consumer_select`, `homeowners_consumer_bind`, policy documents and support. Carrier signing and payment links go to the shopper by email.
+- On public consumer MCP, wait for `ready_for_review`, show `credit_consent_disclosure.text` verbatim and record the homeowner's own answer. Pass the versioned `credit_consent` receipt and any separately answered `contact_preferences` at the top level of `consumer_intake_patch`, outside `intake`. Include `confirm_submission: true` only after a Yes and explicit approval to submit.
 - After a homeowners selection, follow `next_action`. On `needs_more_info_to_bind`, ask the selected offer’s `next_question.groups` and repeat select with the latest `selected_offer.selection_token`, `selection_confirmed: true` and shopper-provided `post_choose` answers. On `blocked`, explain the exclusions and offer another quote or correct a factual mistake. Only bind after a `bind` action and approval of the latest preview.
 - Use `https://www.coveragecat.com/api/consumer` and `https://www.coveragecat.com/api/consumer/openapi.yaml` for personal shopper flows. Use `/api/agent` and `/api/agent/openapi.yaml` only when delegated operator auth or read-only tool APIs are intentionally in scope.
 - `GET` on `https://www.coveragecat.com/api/consumer/mcp` returning `405 Method Not Allowed` is expected; direct MCP transport uses `POST` JSON-RPC. Do not use `/.well-known/mcp.json` as the direct transport URL.

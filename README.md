@@ -15,7 +15,8 @@ For homeowners, use `homeowners_availability` to check the property state.
 Start with `homeowners_consumer_prefill` using only the state and optional
 property type. Stop if either is unsupported. Share `secure_action_url` for the
 customer to complete private details, consent and submission on Coverage Cat.
-Check the same ID for quotes.
+Keep homeowners consent on the secure site. The hosted `consumer_intake_patch`
+tool is for umbrella only. Check the same ID for quotes.
 Use `homeowners_consumer_select` only for the customer's explicit choice.
 Policy questions, corrections, payment and signing stay outside chat. For
 `blocked`, correct factual errors only or return to Choose. For `carrier_blocked`,
@@ -101,8 +102,23 @@ cancellations, vacancy, structural work during coverage, and an owner renting ou
 part of a California single-family home.
 
 If the response says `ineligible`, explain the reasons and stop. Correct factual errors on
-the same application only. For an eligible home, show the review and obtain the required
-consent before submission. Carry the newest access token forward privately. Use
+the same application only. For public consumer MCP and REST, wait for `ready_for_review`
+before requesting consent, even if the disclosure appears earlier. The application
+is still unsubmitted. Show the review and the complete `credit_consent_disclosure.text`
+verbatim. Collect the homeowner's answer separately from approval to submit.
+
+On public consumer MCP, send
+`consumer_intake_patch` with the same `uid` and one top-level `credit_consent` receipt
+containing the answer, `shown_to_user: true`, `collected_from_user: true`, the actual
+RFC 3339 `presented_at` and the returned `version` and `text_hash` as `disclosure_version`
+and `disclosure_hash`. Include `confirm_submission: true` in that call only with a Yes
+and explicit approval. Send optional `contact_preferences` alongside it only for
+separately answered service disclosures. Omit `intake` unless editing facts. Never
+duplicate receipts inside it.
+
+For consumer REST, send the same top-level receipts and confirmation to
+`PATCH /api/intake/:uid` with any factual edits directly at the top level.
+Carry the newest access token forward privately. Use
 `homeowners_consumer_select` and `homeowners_consumer_bind` only after the shopper
 approves each step. Carrier signing and payment follow by email.
 
@@ -154,6 +170,7 @@ approves each step. Carrier signing and payment follow by email.
 - Stay on the consumer purchase subset: `umbrella_consumer_prefill`, `homeowners_consumer_prefill`, `consumer_intake_issues`, `consumer_intake_patch`, plus `umbrella_consumer_select`, `umbrella_consumer_bind`, `umbrella_consumer_attach`, and `umbrella_consumer_payment` for umbrella post-quote follow-up.
 - The umbrella consumer subset can stay on the no-operator path through `payment_needed`, secure payment UI when available, and `payment_url`; do not switch to delegated tools just to reach checkout.
 - Use `homeowners_consumer_prefill` for a new application. Ask for missing eligibility answers, including claim history, wiring, plumbing, occupancy and construction. Stop on `ineligible`. Keep the same consumer session for review, consent, quote polling, `homeowners_consumer_select`, `homeowners_consumer_bind`, policy documents and support. Carrier signing and payment links go to the shopper by email.
+- On public consumer MCP, wait for `ready_for_review`, show `credit_consent_disclosure.text` verbatim and record the homeowner's own answer. Pass the versioned `credit_consent` receipt and any separately answered `contact_preferences` at the top level of `consumer_intake_patch`, outside `intake`. Include `confirm_submission: true` only after a Yes and explicit approval to submit.
 - Use `https://www.coveragecat.com/api/consumer` and `https://www.coveragecat.com/api/consumer/openapi.yaml` for personal shopper flows. Use `/api/agent` and `/api/agent/openapi.yaml` only when delegated operator auth or read-only tool APIs are intentionally in scope.
 - Use `https://www.coveragecat.com/api/agent/mcp` only for delegated operator workflows that already have bearer auth or OAuth support.
 - If local Codex delegated OAuth fails because the host rejects the local callback URL, keep shopper flows on the consumer MCP and use the delegated operator MCP only from a bearer-token setup or an OAuth host whose callback policy is already compatible.
