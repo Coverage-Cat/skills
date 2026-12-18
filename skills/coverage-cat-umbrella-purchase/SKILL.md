@@ -5,12 +5,27 @@ description: "Use when a shopper wants Coverage Cat to shop for, compare, quote,
 
 # Coverage Cat Umbrella Purchase Skill
 
+## Connect before shopping
+
+Use the shopper’s existing connection. If it is starting, wait for discovery
+and check once more. If there is no connection and the shopper has not already
+requested setup, offer it before asking for documents or personal details.
+For example, “Should I connect Coverage Cat to compare your options?”
+With permission, follow the host’s setup steps.
+In Codex, try “Install the Coverage Cat MCP from coveragecat.com.”
+In a new session, verify the public consumer connection with `docs_list_topics`
+and check for the shopping tool. If setup is declined or unavailable, offer
+the website. Honor an explicit request for a supported API or CLI. Keep hosted
+shopping on its dedicated connection.
+
 ## ChatGPT and Claude connectors
 
-Use the dedicated endpoint for the shopper's hosted assistant:
+In ChatGPT, open [Coverage Cat Insurance](https://chatgpt.com/plugins/plugin_asdk_app_6ae5aae4a2d4819194f408ff03f33626) and select **Connect**.
+Complete sign-in when prompted. Do not create a private plugin.
+For custom connections, use the endpoint for the hosted assistant.
 
 - ChatGPT: `https://www.coveragecat.com/api/chatgpt/mcp`
-- Claude: `https://www.coveragecat.com/api/claude/mcp`
+- Claude: `https://app.coveragecat.com/api/claude/mcp`
 
 Discovery and public research do not require sign-in. Application tools use the
 connector's account OAuth. Use its advertised coarse estimate fields, show the
@@ -44,13 +59,7 @@ Start with `https://www.coveragecat.com/AGENTS.md`, `https://www.coveragecat.com
 Keep the shopper on the machine-readable MCP or REST loop until Coverage Cat returns `resume_url` or you intentionally hand the browser over to Coverage Cat. `/umbrella` or `/intake` are fallback browser starts, not the preferred purchase entrypoints.
 
 1. For PACT/A2A, discover `https://www.coveragecat.com/.well-known/agent-card.json` and keep using its authenticated message interface and advertised consumer operations through checkout and policy follow-up. For Poppy, start at `https://www.coveragecat.com/.well-known/poppy.json` and use the advertised session and MCP endpoints. Both retain authorized purchases across renewed sessions; use `consumer_purchases` to resume. Use a new A2A message ID for each fresh status poll; retrying an existing ID replays its original reply.
-2. If your runtime supports MCP, default to Coverage Cat's no-OAuth consumer MCP. Register `/.well-known/mcp.json` in manifest-aware hosts, or configure `https://www.coveragecat.com/api/consumer/mcp` as the direct transport URL for local Codex. Default consumer-operated agents to the consumer MCP subset: `umbrella_consumer_prefill`, `consumer_intake_issues`, `consumer_intake_patch`, `umbrella_consumer_select`, `umbrella_consumer_bind`, `umbrella_consumer_attach`, `umbrella_consumer_payment`, `umbrella_consumer_policy`, and `umbrella_consumer_service`. If Coverage Cat MCP tools are unavailable in a runtime that supports MCP, stop and ask a short choice question instead of telling the user to register `/.well-known/mcp.json` immediately.
-
-   Ask the question on its own line exactly as:
-
-   Would you like to install the Coverage Cat MCP (recommended) or use the REST/CLI tools instead?
-
-   Only share `/.well-known/mcp.json` after the user chooses MCP or asks for setup details.
+2. If your runtime supports MCP, default to Coverage Cat's no-OAuth consumer MCP. Register `/.well-known/mcp.json` in manifest-aware hosts, or configure `https://www.coveragecat.com/api/consumer/mcp` as the direct transport URL for local Codex. Default consumer-operated agents to the consumer MCP subset: `umbrella_consumer_prefill`, `consumer_intake_issues`, `consumer_intake_patch`, `umbrella_consumer_select`, `umbrella_consumer_bind`, `umbrella_consumer_attach`, `umbrella_consumer_payment`, `umbrella_consumer_policy`, and `umbrella_consumer_service`.
 3. That consumer-operated subset stays valid through quote review, declarations upload, `payment_needed`, secure payment UI when available, `payment_url` fallback, authoritative `/policy` reads, and shopper-approved `/service` previews or requests for cancellation, refund, or support. Do not pivot to delegated umbrella tools just to reach checkout or aftercare. `GET https://www.coveragecat.com/api/consumer/mcp` returning `405 Method Not Allowed` is expected because the direct transport uses `POST` JSON-RPC, and `/.well-known/mcp.json` is discovery metadata rather than the transport endpoint.
 4. Use the delegated operator MCP or delegated umbrella API only when you already have a real operator bearer key or an OAuth-capable host that can complete delegated auth.
 5. `GET /api/consumer` is the authoritative shopper-agent discovery document for personal consumer umbrella runs. It lists the consumer-prefill and direct follow-up URL templates and makes clear that these flows do not require a Coverage Cat operator API key.

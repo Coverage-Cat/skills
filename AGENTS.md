@@ -1,11 +1,26 @@
 # Coverage Cat Public Skills
 
+## Connect before shopping
+
+Use the shopper’s existing connection. If it is starting, wait for discovery
+and check once more. If there is no connection and the shopper has not already
+requested setup, offer it before asking for documents or personal details.
+For example, “Should I connect Coverage Cat to compare your options?”
+With permission, follow the host’s setup steps.
+In Codex, try “Install the Coverage Cat MCP from coveragecat.com.”
+In a new session, verify the public consumer connection with `docs_list_topics`
+and check for the shopping tool. If setup is declined or unavailable, offer
+the website. Honor an explicit request for a supported API or CLI. Keep hosted
+shopping on its dedicated connection.
+
 ## ChatGPT and Claude connectors
 
-Use the dedicated endpoint for the shopper's hosted assistant:
+In ChatGPT, open [Coverage Cat Insurance](https://chatgpt.com/plugins/plugin_asdk_app_6ae5aae4a2d4819194f408ff03f33626) and select **Connect**.
+Complete sign-in when prompted. Do not create a private plugin.
+For custom connections, use the endpoint for the hosted assistant.
 
 - ChatGPT: `https://www.coveragecat.com/api/chatgpt/mcp`
-- Claude: `https://www.coveragecat.com/api/claude/mcp`
+- Claude: `https://app.coveragecat.com/api/claude/mcp`
 
 Discovery and public research do not require sign-in. Application tools use the
 connector's account OAuth. To resume, list applications with
@@ -138,12 +153,6 @@ Guardrails:
 - Agents landing on `coveragecat.com` should start with `https://www.coveragecat.com/AGENTS.md`, `https://www.coveragecat.com/agents.txt`, or `https://www.coveragecat.com/.well-known/agents.txt`, then prefer the MCP or REST surfaces those files point to. Do not drive the human browser UI unless Coverage Cat should take over the shopper-facing flow.
 - PACT/A2A clients use `https://www.coveragecat.com/.well-known/agent-card.json` and its authenticated message interface through checkout. Poppy clients use `https://www.coveragecat.com/.well-known/poppy.json` and its advertised MCP/session endpoints. Keep the established transport and use `consumer_purchases` to resume authorized applications after a renewed session. A fresh status poll needs a new A2A message ID.
 - Register the default consumer MCP at `/.well-known/mcp.json` when you want live quoting or comparison in a manifest-aware MCP host. For local Codex direct transport, use `https://www.coveragecat.com/api/consumer/mcp` instead of the manifest, then restart the session and check `/mcp`. That same consumer connector already exposes `docs_list_topics`, `docs_search`, and `docs_get_resource`, so Coverage Cat setup stays on one MCP connection.
-- If Coverage Cat MCP tools are unavailable in a runtime that supports MCP, stop and ask a short choice question instead of telling the user to register `/.well-known/mcp.json` immediately.
-  Ask the question on its own line exactly as:
-
-  Would you like to install the Coverage Cat MCP (recommended) or use the REST/CLI tools instead?
-
-  Only share `/.well-known/mcp.json` after the user chooses MCP or asks for setup details.
 - For consumer-operated agents on that default consumer MCP, stay on the consumer purchase subset: `umbrella_consumer_prefill`, `homeowners_consumer_prefill`, `consumer_intake_issues`, `consumer_intake_patch`, plus `umbrella_consumer_select`, `umbrella_consumer_bind`, `umbrella_consumer_attach`, `umbrella_consumer_payment`, `umbrella_consumer_policy`, `umbrella_consumer_service`, `homeowners_consumer_select`, `homeowners_consumer_bind`, `homeowners_consumer_policy`, and `homeowners_consumer_service`.
 - The umbrella consumer subset can stay on the no-operator path through quote review, declarations upload, `payment_needed`, secure payment UI when available, `payment_url` fallback, bound-policy retrieval, and shopper-approved policy-support previews or requests. Do not switch to delegated umbrella tools just to reach checkout or aftercare.
 - Use those shopper surfaces only for insurance purchase and policy support. Coverage Cat records connector origin and permitted purpose on these handoffs, and connector data must stay out of unrelated advertising or model-training loops.

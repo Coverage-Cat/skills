@@ -5,6 +5,19 @@ description: "Compare a homeowners renewal, find lower premiums without sacrific
 
 # Homeowners Insurance Compare And Purchase
 
+## Connect before shopping
+
+Use the shopper’s existing connection. If it is starting, wait for discovery
+and check once more. If there is no connection and the shopper has not already
+requested setup, offer it before asking for documents or personal details.
+For example, “Should I connect Coverage Cat to compare your options?”
+With permission, follow the host’s setup steps.
+In Codex, try “Install the Coverage Cat MCP from coveragecat.com.”
+In a new session, verify the public consumer connection with `docs_list_topics`
+and check for the shopping tool. If setup is declined or unavailable, offer
+the website. Honor an explicit request for a supported API or CLI. Keep hosted
+shopping on its dedicated connection.
+
 ## Comparing a home renewal
 
 Treat “Can you beat my renewal?”, “Am I overpaying for home insurance?”,
@@ -33,6 +46,9 @@ confirmation, issuance and document availability. A null milestone is unknown.
 
 
 ## ChatGPT and Claude
+
+In ChatGPT, open [Coverage Cat Insurance](https://chatgpt.com/plugins/plugin_asdk_app_6ae5aae4a2d4819194f408ff03f33626) and select **Connect**.
+Complete sign-in when prompted. Do not create a private plugin.
 
 Use only the advertised tools of the dedicated connector. If homeowners
 shopping is unavailable, offer the [homeowners web form](https://www.coveragecat.com/intake?ltp=owned_homes).
@@ -164,13 +180,7 @@ Start with `https://www.coveragecat.com/AGENTS.md`, `https://www.coveragecat.com
 Keep the shopper on the machine-readable MCP or REST loop until Coverage Cat returns `resume_url` or you intentionally hand the browser over to Coverage Cat. `/intake` and Coverage Cat's consumer portal are fallback browser starts, not the preferred purchase entrypoints.
 
 1. PACT/A2A clients use `https://www.coveragecat.com/.well-known/agent-card.json` and its authenticated message interface through checkout. Poppy clients use `https://www.coveragecat.com/.well-known/poppy.json` and its advertised MCP/session endpoints. Keep the established transport and use `consumer_purchases` to resume authorized applications after a renewed session. A fresh status poll needs a new A2A message ID.
-2. In a general-purpose MCP runtime, default to Coverage Cat's no-OAuth consumer MCP. Register `/.well-known/mcp.json` in manifest-aware hosts, or configure `https://www.coveragecat.com/api/consumer/mcp` as the direct transport URL for local Codex. Default consumer-operated homeowners runs to the consumer MCP subset: `homeowners_consumer_prefill`, `consumer_intake_issues`, `consumer_intake_patch`, `homeowners_consumer_select`, `homeowners_consumer_bind`, `homeowners_consumer_policy`, and `homeowners_consumer_service`. If Coverage Cat MCP tools are unavailable in a runtime that supports MCP, stop and ask a short choice question instead of telling the user to register `/.well-known/mcp.json` immediately.
-
-   Ask the question on its own line exactly as:
-
-   Would you like to install the Coverage Cat MCP (recommended) or use the REST/CLI tools instead?
-
-   Only share `/.well-known/mcp.json` after the user chooses MCP or asks for setup details.
+2. In a general-purpose MCP runtime, default to Coverage Cat's no-OAuth consumer MCP. Register `/.well-known/mcp.json` in manifest-aware hosts, or configure `https://www.coveragecat.com/api/consumer/mcp` as the direct transport URL for local Codex. Default consumer-operated homeowners runs to the consumer MCP subset: `homeowners_consumer_prefill`, `consumer_intake_issues`, `consumer_intake_patch`, `homeowners_consumer_select`, `homeowners_consumer_bind`, `homeowners_consumer_policy`, and `homeowners_consumer_service`.
 3. Fetch `GET /api/consumer`.
 4. Fetch `GET /api/consumer/openapi.yaml` or `GET /api/consumer/openapi.json`.
 5. Read `GET /api/agent/homeowners/skill.md`.

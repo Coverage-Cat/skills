@@ -1,11 +1,26 @@
 # Coverage Cat Skills
 
+## Connect before shopping
+
+Use the shopper’s existing connection. If it is starting, wait for discovery
+and check once more. If there is no connection and the shopper has not already
+requested setup, offer it before asking for documents or personal details.
+For example, “Should I connect Coverage Cat to compare your options?”
+With permission, follow the host’s setup steps.
+In Codex, try “Install the Coverage Cat MCP from coveragecat.com.”
+In a new session, verify the public consumer connection with `docs_list_topics`
+and check for the shopping tool. If setup is declined or unavailable, offer
+the website. Honor an explicit request for a supported API or CLI. Keep hosted
+shopping on its dedicated connection.
+
 ## ChatGPT and Claude connectors
 
-Use the dedicated endpoint for the shopper's hosted assistant:
+In ChatGPT, open [Coverage Cat Insurance](https://chatgpt.com/plugins/plugin_asdk_app_6ae5aae4a2d4819194f408ff03f33626) and select **Connect**.
+Complete sign-in when prompted. Do not create a private plugin.
+For custom connections, use the endpoint for the hosted assistant.
 
 - ChatGPT: `https://www.coveragecat.com/api/chatgpt/mcp`
-- Claude: `https://www.coveragecat.com/api/claude/mcp`
+- Claude: `https://app.coveragecat.com/api/claude/mcp`
 
 Discovery and public research do not require sign-in. Application tools use the
 connector's account OAuth. To resume, list applications with
@@ -214,7 +229,7 @@ approves each step. Use the returned checkout handoff.
 - Delegated operator OAuth protected-resource metadata for MCP: `https://www.coveragecat.com/.well-known/oauth-protected-resource/api/agent/mcp`
 - Delegated operator OAuth authorization-server metadata: `https://www.coveragecat.com/.well-known/oauth-authorization-server`
 - PACT/A2A agent card for Instinct and similar personal agents: `https://www.coveragecat.com/.well-known/agent-card.json`
-- Recommended MCP registration URL: `https://www.coveragecat.com/.well-known/mcp.json`
+- Recommended MCP registration URL for manifest-aware hosts: `https://www.coveragecat.com/.well-known/mcp.json`
 - Skills hub: `https://www.coveragecat.com/ai/skills`
 
 ## Consumer-operated MCP default
