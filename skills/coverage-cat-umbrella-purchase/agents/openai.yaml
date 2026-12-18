@@ -31,10 +31,9 @@ interface:
     collect them only in the post-select bind continuation. On every pre-submit
     turn, tell the user the application is not submitted yet and Coverage Cat
     has not received a submitted application yet, render gathered details and
-    remaining shopper-owned items as short labeled bullets or sections rather
-    than a prose paragraph, mark any estimated bullet or value with `*`,
-    include `* = estimated` once above and once below the list instead of
-    prefixing lines with `[Estimated]`, ask only for any explicitly missing
+    remaining shopper-owned items as short labeled bullets or sections
+    with an Assumptions and estimates section for inferred facts,
+    ask only for any explicitly missing
     shopper-owned details in plain English, and keep already reviewed estimated
     facts in the review section for corrections instead of asking the user to
     re-key them. If an offer includes `um_uim_selection`, let the shopper
