@@ -7,10 +7,12 @@ description: "Use when an agent needs Coverage Cat's research-only insurance cal
 
 ## ChatGPT and Claude connectors
 
-Use the dedicated endpoint for the hosted assistant:
+In ChatGPT, open [Coverage Cat Insurance](https://chatgpt.com/plugins/plugin_asdk_app_6ae5aae4a2d4819194f408ff03f33626) and select **Connect**.
+Complete sign-in when prompted. Do not create a private plugin.
+For custom connections, use the endpoint for the hosted assistant.
 
 - ChatGPT: `https://www.coveragecat.com/api/chatgpt/mcp`
-- Claude: `https://www.coveragecat.com/api/claude/mcp`
+- Claude: `https://app.coveragecat.com/api/claude/mcp`
 
 Use only the research tools advertised by that connector. Public research does
 not require sign-in or an application. The umbrella calculator needs only the
