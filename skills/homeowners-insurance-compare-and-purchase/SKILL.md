@@ -19,7 +19,8 @@ For a hosted connector that offers homeowners shopping, follow these steps.
    advertised choices. Never omit a known unsupported type to proceed.
    Share the returned `secure_action_url`.
    Explain that platform personal-data rules require the secure site for
-   identity, address, declarations, consent and submission.
+   identity, address, declarations, consent and submission. Do not collect
+   homeowners consent in chat or use `consumer_intake_patch` for this line.
 3. Ask the shopper to return and check the same `uid`. Compare available
    offers by price, coverage, deductible and estimate status. After the shopper
    explicitly chooses one, use `homeowners_consumer_select` with that `uid`,
@@ -63,8 +64,23 @@ cancellations, vacancy, structural work during coverage, and an owner renting ou
 part of a California single-family home.
 
 If the response says `ineligible`, explain the reasons and stop. Correct factual errors on
-the same application only. For an eligible home, show the review and obtain the required
-consent before submission. Carry the newest access token forward privately. Use
+the same application only. For public consumer MCP and REST, wait for `ready_for_review`
+before requesting consent, even if the disclosure appears earlier. The application
+is still unsubmitted. Show the review and the complete `credit_consent_disclosure.text`
+verbatim. Collect the homeowner's answer separately from approval to submit.
+
+On public consumer MCP, send
+`consumer_intake_patch` with the same `uid` and one top-level `credit_consent` receipt
+containing the answer, `shown_to_user: true`, `collected_from_user: true`, the actual
+RFC 3339 `presented_at` and the returned `version` and `text_hash` as `disclosure_version`
+and `disclosure_hash`. Include `confirm_submission: true` in that call only with a Yes
+and explicit approval. Send optional `contact_preferences` alongside it only for
+separately answered service disclosures. Omit `intake` unless editing facts. Never
+duplicate receipts inside it.
+
+For consumer REST, send the same top-level receipts and confirmation to
+`PATCH /api/intake/:uid` with any factual edits directly at the top level.
+Carry the newest access token forward privately. Use
 `homeowners_consumer_select` and `homeowners_consumer_bind` only after the shopper
 approves each step. Carrier signing and payment follow by email.
 
@@ -149,7 +165,7 @@ Keep the shopper on the machine-readable MCP or REST loop until Coverage Cat ret
 - Homeowners quotes or carrier bind follow-up may take up to 48 hours. Keep polling and keep the registered customer email channel on file because any insurer payment or signing link must be sent directly to the customer's email on file.
 - Reuse the same `uid` for the delegated session.
 - Use `sandbox: true` only on the first delegated create call when rehearsing.
-- When screening is complete and Coverage Cat returns `credit_consent_disclosure`, display its complete `text` verbatim and return top-level `credit_consent` with the homeowner's `answer`, `shown_to_user: true`, `collected_from_user: true`, actual current RFC 3339 `presented_at` time, and `disclosure_version` / `disclosure_hash` copied from its `version` / `text_hash`. Capture `presented_at` when you render the disclosure. Coverage Cat accepts it only within the prior 24 hours and no more than five minutes in the future. A raw authorization boolean is not consent evidence.
+- At `ready_for_review` for public clients or when only consent remains for delegated quotes, display its complete `text` verbatim and return top-level `credit_consent` with the homeowner's `answer`, `shown_to_user: true`, `collected_from_user: true`, actual current RFC 3339 `presented_at` time, and `disclosure_version` / `disclosure_hash` copied from its `version` / `text_hash`. Capture `presented_at` when you render the disclosure. Coverage Cat accepts it only within the prior 24 hours and no more than five minutes in the future. A raw authorization boolean is not consent evidence.
 - When Coverage Cat returns `contact_preferences_disclosures`, any service-text or service-call choice is optional. Show the applicable complete text and return the homeowner's Yes, No or Revoke answer as a versioned top-level `contact_preferences.service_sms` or `service_call` receipt with its own actual current `presented_at` time; the same 24-hour/5-minute limits apply. Do not send legacy intake consent flags.
 - For the field-by-field API contract, use `GET /api/agent/openapi.yaml`; for a live intake's actual required fields, trust the returned `schema` and `missing_fields[].enum`. Most reviewable `intake.home[]` values may be estimated with matching `field_estimates`, but never guess dwelling replacement cost and do not send lender-only `note_rate`, `term_months`, or escrow flags.
 - Expect `202 Accepted` / `pending_quotes` semantics for long-running delegated quote work and keep polling asynchronous.

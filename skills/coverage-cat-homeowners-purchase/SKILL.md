@@ -19,7 +19,8 @@ For a hosted connector that offers homeowners shopping, follow these steps.
    advertised choices. Never omit a known unsupported type to proceed.
    Share the returned `secure_action_url`.
    Explain that platform personal-data rules require the secure site for
-   identity, address, declarations, consent and submission.
+   identity, address, declarations, consent and submission. Do not collect
+   homeowners consent in chat or use `consumer_intake_patch` for this line.
 3. Ask the shopper to return and check the same `uid`. Compare available
    offers by price, coverage, deductible and estimate status. After the shopper
    explicitly chooses one, use `homeowners_consumer_select` with that `uid`,
@@ -63,8 +64,23 @@ cancellations, vacancy, structural work during coverage, and an owner renting ou
 part of a California single-family home.
 
 If the response says `ineligible`, explain the reasons and stop. Correct factual errors on
-the same application only. For an eligible home, show the review and obtain the required
-consent before submission. Carry the newest access token forward privately. Use
+the same application only. For public consumer MCP and REST, wait for `ready_for_review`
+before requesting consent, even if the disclosure appears earlier. The application
+is still unsubmitted. Show the review and the complete `credit_consent_disclosure.text`
+verbatim. Collect the homeowner's answer separately from approval to submit.
+
+On public consumer MCP, send
+`consumer_intake_patch` with the same `uid` and one top-level `credit_consent` receipt
+containing the answer, `shown_to_user: true`, `collected_from_user: true`, the actual
+RFC 3339 `presented_at` and the returned `version` and `text_hash` as `disclosure_version`
+and `disclosure_hash`. Include `confirm_submission: true` in that call only with a Yes
+and explicit approval. Send optional `contact_preferences` alongside it only for
+separately answered service disclosures. Omit `intake` unless editing facts. Never
+duplicate receipts inside it.
+
+For consumer REST, send the same top-level receipts and confirmation to
+`PATCH /api/intake/:uid` with any factual edits directly at the top level.
+Carry the newest access token forward privately. Use
 `homeowners_consumer_select` and `homeowners_consumer_bind` only after the shopper
 approves each step. Carrier signing and payment follow by email.
 
@@ -168,7 +184,7 @@ Use the `uid` plus `intake_access_token` returned by consumer prefill.
 3. Treat `resource.missing_fields` as a behind-the-scenes enrichment backlog, not a first-turn questionnaire. Once Coverage Cat has a structured address it can often estimate many reviewable home fields itself, so keep searching context and property sources before you ask for more. Do not interrupt the intended second-turn review just to ask for current policy expiration on its own; if `policy_expire` is still missing, let Coverage Cat carry an estimated value two months from today into that review turn.
 4. Use `PATCH /api/intake/:uid` with the newest rotated bearer token to write user-confirmed answers, or to write estimated homeowners values plus matching `field_estimates` rows when your own context can defensibly fill them.
 5. Ask for the remaining eligibility answers, then wait for `resource.status` to become `ready_for_review` before requesting authorization. At that point, render one review step or hand the user to `resource.fix_issues_request_login_url` so Coverage Cat's GUI can handle the same review. When you show that review, say explicitly that the application is not submitted yet and Coverage Cat has not received a submitted application yet. Keep applicant details, property details, estimated structure details, estimated systems details, and other items in clearly separated labeled bullets or sections. When any shown value is estimated, mark that bullet or value with `*`, include the short note `* = estimated` once above and once below the list, and do not prefix every estimated line with `[Estimated]`.
-6. On that one review turn, display the complete returned `credit_consent_disclosure.text` verbatim, collect corrections plus the real homeowner's answer, then send one final `PATCH /api/intake/:uid` with `confirm_submission: true`. Include a top-level `credit_consent` receipt with that `answer`, `shown_to_user: true`, `collected_from_user: true`, the actual current `presented_at` time, and `disclosure_version` / `disclosure_hash` copied from the returned disclosure's `version` / `text_hash`. Ask for any remaining items in plain English, not field names, and list them as short bullets rather than in a paragraph. A raw `credit_check_authorized` boolean is not consent evidence.
+6. On that review turn, follow the public consumer receipt instructions above. Record a No or Revoke without submitting. Ask for any remaining items in plain English as short bullets.
 7. After submit, keep polling `GET /api/intake/:uid/issues` with the newest rotated bearer token until Coverage Cat returns structured homeowners quote review data. Quotes or carrier bind follow-up may take up to 48 hours, so keep polling and keep the registered customer email channel on file for notifications.
 8. If `GET /api/intake/:uid/issues` returns `conversation.messages` and `conversation.reply_pending: true`, read the recent thread, answer the insurer or shopper in the same flow, and send that answer with `PATCH /api/intake/:uid` using `message_reply` plus the returned `reply_to_message_id` when Coverage Cat includes one.
 9. Once Coverage Cat returns homeowners offers, summarize them, call `POST /api/intake/:uid/select` with the chosen `selection_token`, then follow the homeowners policy questions and approval steps above.
@@ -225,7 +241,7 @@ Use the `uid` plus `intake_access_token` returned by consumer prefill.
 - Do not interrupt the first follow-up turn with a standalone current-policy-expiration question. If `policy_expire` is still missing, keep the second turn as the full review and submission request and carry an estimated value two months from today into that review.
 - When you render the review, keep applicant details, property details, estimated structure details, estimated systems details, and other items in clearly separated labeled bullets or sections so the review does not run together, and list any remaining actions the same way.
 - Never substitute a raw authorization boolean, agent assumption, generic prior consent, or summarized prompt for the versioned receipt. The real homeowner must answer after you display the complete returned disclosure text verbatim.
-- If Coverage Cat returns `needs_more_info` with a `credit_consent_disclosure`, render a single review step: put the exact returned disclosure first, then show the current application summary or JSON below it.
+- On the delegated path, wait until only consent remains in `missing_fields`. Show the exact returned disclosure first, then the current application summary or JSON below it.
 - If the user corrects anything during that review, patch the same `uid` first, then rerun the same one-time review step before resubmitting.
 - In sandbox mode, use fake or test contact details and never treat the returned offers or links as a real customer handoff.
 - Do not use this homeowners workflow for umbrella purchase. Use the dedicated umbrella purchase skill instead.
@@ -575,7 +591,7 @@ This endpoint always scopes the intake to homeowners (`looking_to_protect: ["own
 Coverage Cat still needs either more application data or the real homeowner's final credit authorization before it can submit.
 
 - If the response also includes `sandbox: true`, treat this as a mocked rehearsal state. Do not forward the returned links or status text to a real homeowner.
-- If Coverage Cat returns `needs_more_info` with `credit_consent_disclosure`, treat this as the one-time review checkpoint rather than a normal missing-data failure.
+- For delegated quotes, use `needs_more_info` with `credit_consent_disclosure` as the review checkpoint only when consent is the sole remaining item in `missing_fields`.
 - In that checkpoint, display the complete returned disclosure text verbatim before asking the real homeowner to answer.
 - Render a single review step: put that exact disclosure first, then show the current application summary or JSON below it.
 - Do not interrupt that review turn just to ask current policy expiration on its own. If `policy_expire` is still missing, keep it in the review turn as an estimated value two months from today.

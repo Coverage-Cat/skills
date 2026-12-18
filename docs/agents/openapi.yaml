@@ -376,10 +376,10 @@ components:
           description: Complete disclosure text that must be presented verbatim before the shopper answers.
           type: string
         text_hash:
-          description: Hash to copy into credit_consent.disclosure_hash.
+          description: Hash to copy into the corresponding receipt's disclosure_hash.
           type: string
         version:
-          description: Version to copy into credit_consent.disclosure_version.
+          description: Version to copy into the corresponding receipt's disclosure_version.
           type: string
       required:
         - kind
@@ -387,9 +387,18 @@ components:
         - text
         - text_hash
       type: object
+    ContactPreferences:
+      type: object
+      additionalProperties: false
+      description: Optional service contact choices. Use the receipt shape with the corresponding service disclosure version and hash.
+      properties:
+        service_sms:
+          $ref: '#/components/schemas/CreditConsentReceipt'
+        service_call:
+          $ref: '#/components/schemas/CreditConsentReceipt'
     CreditConsentReceipt:
       additionalProperties: false
-      description: Versioned real-user consent receipt. Display the complete returned credit_consent_disclosure.text verbatim before collecting the answer, and record the actual current presentation time; a raw authorization boolean is not evidence.
+      description: Versioned real-user consent receipt. Display the complete text of the corresponding disclosure verbatim before collecting the answer and record the actual presentation time.
       properties:
         answer:
           description: The shopper's own answer after the complete returned disclosure was shown.
@@ -403,10 +412,10 @@ components:
           description: Attests that the shopper personally answered rather than the agent assuming consent.
           type: boolean
         disclosure_hash:
-          description: Exact text_hash from the returned credit_consent_disclosure.
+          description: Exact text_hash from the corresponding returned disclosure.
           type: string
         disclosure_version:
-          description: Exact version from the returned credit_consent_disclosure.
+          description: Exact version from the corresponding returned disclosure.
           type: string
         presentation_reference:
           description: Optional opaque conversation or message reference; do not include message contents or personal information.
@@ -1534,14 +1543,7 @@ components:
       additionalProperties: false
       properties:
         contact_preferences:
-          type: object
-          additionalProperties: false
-          description: Optional service contact choices. Use the receipt shape with the corresponding service disclosure version and hash.
-          properties:
-            service_sms:
-              $ref: '#/components/schemas/CreditConsentReceipt'
-            service_call:
-              $ref: '#/components/schemas/CreditConsentReceipt'
+          $ref: '#/components/schemas/ContactPreferences'
         credit_consent:
           $ref: '#/components/schemas/CreditConsentReceipt'
         intake:
@@ -2048,6 +2050,14 @@ components:
           additionalProperties: true
           description: A structured hint for the next allowed tool or endpoint action.
           type: object
+        contact_preferences_disclosures:
+          type: object
+          additionalProperties: false
+          properties:
+            service_sms:
+              $ref: '#/components/schemas/ConsentDisclosure'
+            service_call:
+              $ref: '#/components/schemas/ConsentDisclosure'
         credit_consent_disclosure:
           $ref: '#/components/schemas/ConsentDisclosure'
         credit_consent_question:
@@ -3505,8 +3515,10 @@ components:
       description: "Partial intake patch for the first-party assistant follow-up API. Send user-confirmed edits directly as top-level intake fields. When `privacy_notice_required` is true, display the complete returned `insurance_privacy_notice.text` and `acknowledgment_text` verbatim, then return `privacy_notice_acknowledgment` with the shopper's electronic-delivery agreement and affirmative acknowledgment, the current RFC 3339 presentation time, and the notice's type, version, hash, state and product copied from the returned artifact. For homeowners after submission, this same patch call can also send `message_reply` to answer insurer or shopper follow-up already surfaced under `conversation.messages`, and `reply_to_message_id` pins the reply to one returned conversation message when Coverage Cat marks `conversation.reply_pending`. For umbrella intakes, top-level field_estimates[] rows may accompany inferred values when you are certain each field path matches a current umbrella review field. Use canonical umbrella count corrections such as `umbrella_details.motorized_vehicle_count` and never send `vehicles` rows on this pre-submit patch. `current_auto_coverages` is a banded enum, not free text: send one of `unsure` for I'm not sure; `500k/1m` for $500k/$1 Million/$100k or higher; `500k/500k` for $500k/$500k/$100k or $500k CSL; `300k/300k` for $250k/$500k/$100k or $300k/$300k/$100k or $300k CSL; `100k/300k` for $100k/$300k/$100k or lower. Coverage Cat rejects the shopper's raw limits, so translate them into the strongest band those limits fully satisfy. Underlying auto limits gate umbrella eligibility, so reserve `unsure` for limits the shopper genuinely does not know rather than using it to skip the translation. Normalize shopper birthdays from MM-DD-YYYY to YYYY-MM-DD before sending them. Set confirm_submission: true on the final one-time review turn to submit and start quote generation."
       properties:
         confirm_submission:
-          description: 'Set to true on the single human review turn once the user has reviewed the umbrella application and wants Coverage Cat to submit now. Umbrella consumer-report authorization for insurance underwriting is collected later at select.'
+          description: 'Set to true only after the shopper reviews and approves submission. For homeowners, include the affirmative versioned credit_consent receipt at the top level on that same turn. For umbrella, collect consumer-report authorization at offer selection.'
           type: boolean
+        contact_preferences:
+          $ref: '#/components/schemas/ContactPreferences'
         credit_consent:
           $ref: '#/components/schemas/CreditConsentReceipt'
         privacy_notice_acknowledgment:
@@ -7938,44 +7950,14 @@ paths:
               -H "Content-Type: application/json" \
               --data-binary @- <<'JSON'
             {
-              "confirm_submission": true,
-              "privacy_notice_acknowledgment": {
-                "notice_type": "initial",
-                "acknowledged": true,
-                "electronic_delivery_agreed": true,
-                "shown_to_user": true,
-                "collected_from_user": true,
-                "disclosure_version": "coverage-cat-insurance-privacy-notice-2026-11-04-r3",
-                "disclosure_hash": "134b3307435b096f7699b5290d3a53576510a8a61376a6eae30235cef2b33baf",
-                "disclosure_state": "CA",
-                "disclosure_product": "umbrella",
-                "presented_at": "2026-11-04T20:15:00Z"
-              },
-              "intake": {
-                "marital_status": "single"
-              }
+              "marital_status": "single"
             }
             JSON
         - label: fetch
           lang: JavaScript
           source: |-
             const payload = {
-              "confirm_submission": true,
-              "privacy_notice_acknowledgment": {
-                "notice_type": "initial",
-                "acknowledged": true,
-                "electronic_delivery_agreed": true,
-                "shown_to_user": true,
-                "collected_from_user": true,
-                "disclosure_version": "coverage-cat-insurance-privacy-notice-2026-11-04-r3",
-                "disclosure_hash": "134b3307435b096f7699b5290d3a53576510a8a61376a6eae30235cef2b33baf",
-                "disclosure_state": "CA",
-                "disclosure_product": "umbrella",
-                "presented_at": "2026-11-04T20:15:00Z"
-              },
-              "intake": {
-                "marital_status": "single"
-              }
+              "marital_status": "single"
             };
 
             const response = await fetch("https://www.coveragecat.com/api/intake/consumer-intake-123", {
@@ -7996,22 +7978,7 @@ paths:
             import requests
 
             payload = {
-                "confirm_submission": True,
-                "privacy_notice_acknowledgment": {
-                    "notice_type": "initial",
-                    "acknowledged": True,
-                    "electronic_delivery_agreed": True,
-                    "shown_to_user": True,
-                    "collected_from_user": True,
-                    "disclosure_version": "coverage-cat-insurance-privacy-notice-2026-11-04-r3",
-                    "disclosure_hash": "134b3307435b096f7699b5290d3a53576510a8a61376a6eae30235cef2b33baf",
-                    "disclosure_state": "CA",
-                    "disclosure_product": "umbrella",
-                    "presented_at": "2026-11-04T20:15:00Z"
-                },
-                "intake": {
-                    "marital_status": "single"
-                }
+                "marital_status": "single"
             }
 
             response = requests.patch(
